@@ -1,0 +1,84 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <application>
+        <!-- Debug builds only: lets `adb shell am broadcast` show/hide the status banner so its look can
+             be checked on the real screen without a steering-wheel press. -->
+        <receiver
+            android:name="com.bydassistantng.debug.DebugBannerReceiver"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="com.bydassistantng.debug.BANNER" />
+            </intent-filter>
+        </receiver>
+        <receiver
+            android:name="com.bydassistantng.debug.DebugAdbPromptReceiver"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="com.bydassistantng.debug.ADB_PROMPT" />
+            </intent-filter>
+        </receiver>
+        <receiver
+            android:name="com.bydassistantng.debug.DebugRebindReceiver"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="com.bydassistantng.debug.REBIND" />
+            </intent-filter>
+        </receiver>
+        <receiver
+            android:name="com.bydassistantng.debug.DebugEchoTestReceiver"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="com.bydassistantng.debug.ECHO_TEST" />
+            </intent-filter>
+        </receiver>
+        <receiver
+            android:name="com.bydassistantng.debug.DebugOfflineReceiver"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="com.bydassistantng.debug.OFFLINE" />
+            </intent-filter>
+        </receiver>
+        <receiver
+            android:name="com.bydassistantng.debug.DebugToolReceiver"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="com.bydassistantng.debug.TOOL" />
+            </intent-filter>
+        </receiver>
+        <receiver
+            android:name="com.bydassistantng.debug.DebugOutsideReceiver"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="com.bydassistantng.debug.OUTSIDE" />
+            </intent-filter>
+        </receiver>
+        <receiver
+            android:name="com.bydassistantng.debug.DebugVoiceChannelReceiver"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="com.bydassistantng.debug.VOICE_CHANNEL" />
+            </intent-filter>
+        </receiver>
+        <receiver
+            android:name="com.bydassistantng.debug.DebugOnboardingReceiver"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="com.bydassistantng.debug.ONBOARDING" />
+            </intent-filter>
+        </receiver>
+        <receiver
+            android:name="com.bydassistantng.debug.DebugUpdateReceiver"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="com.bydassistantng.debug.UPDATE" />
+            </intent-filter>
+        </receiver>
+        <receiver
+            android:name="com.bydassistantng.debug.DebugModelReceiver"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="com.bydassistantng.debug.MODEL_CHECK" />
+            </intent-filter>
+        </receiver>
+    </application>
+</manifest>
