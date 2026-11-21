@@ -128,6 +128,15 @@ class UpdateManager @Inject constructor(
     /** Called once when the app starts: tidies up after an earlier install and keeps the checks going. */
     fun start() {
         scope.launch {
+            // Song PLUS 1.7.6: one line per start, so a missing Update button explains itself in the log.
+            AppLogger.log(
+                TAG,
+                when {
+                    source == null -> "This build names no update server: it cannot update itself (no Update button)"
+                    source?.ownHost != null -> "Updates come from this build's own server (token ${if (BuildConfig.UPDATE_TOKEN.isBlank()) "MISSING: the server will answer 401" else "present"})"
+                    else -> "Updates come from GitHub"
+                },
+            )
             installer.sweep()
             noteFinishedInstall()
             val current = source

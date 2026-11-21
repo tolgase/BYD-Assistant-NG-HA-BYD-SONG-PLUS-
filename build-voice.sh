@@ -31,6 +31,25 @@ if [ "$#" -gt 0 ]; then
   echo "Gradle arguments: $(printf '%s\n' "$@" | sed 's/\(-Passistant\.updateToken=\).*/\1<hidden>/' | tr '\n' ' ')"
 fi
 
+# Song PLUS 1.7.6: the update server's address and this car's token live beside the signing key, in signing/update.env
+# (two lines, ASSISTANT_UPDATE_URL=... and ASSISTANT_UPDATE_TOKEN=..., never committed). Read here so that every build,
+# including the plain ./build-voice.sh that publish.sh runs, can update itself: 1.7.5 was built without them and lost its
+# Update button. Only these two names are read; the file is not run as a script. What is already in the environment wins.
+if [ -f signing/update.env ]; then
+  while IFS='=' read -r key value; do
+    case "$key" in
+      ASSISTANT_UPDATE_URL)   [ -n "${ASSISTANT_UPDATE_URL:-}" ]   || export ASSISTANT_UPDATE_URL="$value" ;;
+      ASSISTANT_UPDATE_TOKEN) [ -n "${ASSISTANT_UPDATE_TOKEN:-}" ] || export ASSISTANT_UPDATE_TOKEN="$value" ;;
+    esac
+  done < signing/update.env
+fi
+case " $* " in *" -Passistant.updateUrl="*) HAS_UPDATE_URL=1 ;; *) HAS_UPDATE_URL=0 ;; esac
+if [ -n "${ASSISTANT_UPDATE_URL:-}" ] || [ "$HAS_UPDATE_URL" = "1" ]; then
+  echo "Update server: set (token: $([ -n "${ASSISTANT_UPDATE_TOKEN:-}" ] && echo present || case " $* " in *" -Passistant.updateToken="*) echo present ;; *) echo MISSING ;; esac))"
+else
+  echo "WARNING: no update server for this build (no signing/update.env, no -Passistant.updateUrl): the app will have NO Update button."
+fi
+
 # The unit tests run first, on the same compiled code: a failing test stops the build, so a broken command never
 # reaches the car. SKIP_TESTS=1 ./build-voice.sh ... builds without them (for an emergency fix only).
 if [ "${SKIP_TESTS:-0}" = "1" ]; then

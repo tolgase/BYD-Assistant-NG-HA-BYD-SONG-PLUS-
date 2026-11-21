@@ -77,6 +77,7 @@
     <string name="fail_generic">Połączenie głosowe nie powiodło się — spróbuj ponownie</string>
     <string name="fail_no_key">Dodaj klucz API Gemini w ustawieniach BYD Assistant NG</string>
     <string name="err_mic_reopen">Nie udało się ponownie otworzyć mikrofonu.</string>
+    <string name="err_no_answer">Gemini nie odpowiedział. Usługa może być zajęta albo limit klucza się wyczerpał. Spróbuj za chwilę.</string>
     <string name="fail_lost">Połączenie głosowe zostało utracone</string>
     <string name="classic_no_key">Nie skonfigurowano jeszcze klucza API Gemini — dodaj go w Ustawieniach.</string>
     <string name="classic_cant_read">Nie udało się odczytać nagrania.</string>

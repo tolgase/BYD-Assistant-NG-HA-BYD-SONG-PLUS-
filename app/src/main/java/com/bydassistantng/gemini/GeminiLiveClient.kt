@@ -31,6 +31,19 @@ private const val LIVE_WS_URL = "wss://generativelanguage.googleapis.com/ws/goog
 private const val LIVE_HOST_URL = "https://generativelanguage.googleapis.com/"
 private const val INPUT_AUDIO_MIME = "audio/pcm;rate=16000"
 
+/**
+ * Song PLUS 1.7.6: the top-level fields of a server message this client reads. A message made only of other fields (an
+ * error, a kind added later) used to be dropped without a trace, which left "the server says nothing" undiagnosable.
+ */
+internal object LiveMessageKeys {
+    val KNOWN = setOf("setupComplete", "serverContent", "toolCall", "toolCallCancellation", "goAway", "sessionResumptionUpdate", "usageMetadata")
+
+    /** The top-level field names of [text] that the client does not read; empty when it reads them all or [text] is not a JSON object. */
+    fun unknown(text: String): List<String> = runCatching {
+        (Json.parseToJsonElement(text) as? JsonObject)?.keys?.filter { it !in KNOWN }.orEmpty()
+    }.getOrDefault(emptyList())
+}
+
 /** One session's worth of events, delivered in order; [Closed]/[Failed] always end the sequence. */
 sealed interface LiveEvent {
     data class Audio(val pcmBase64: String) : LiveEvent
@@ -81,6 +94,13 @@ class GeminiLiveClient @Inject constructor() {
         if (resumeHandle != null) AppLogger.log(TAG, "Forgetting the resumption handle: a new conversation")
         resumeHandle = null
     }
+
+    // Song PLUS 1.7.6: how many messages the server has sent on this session, and which unread fields were already logged.
+    private val serverMessages = AtomicInteger(0)
+    private val unreadFieldsLogged: MutableSet<String> = java.util.Collections.synchronizedSet(HashSet())
+
+    /** How many messages the server has sent since this session's socket opened (setup included). */
+    val serverMessageCount: Int get() = serverMessages.get()
 
     private var webSocket: WebSocket? = null
     private val events = MutableSharedFlow<LiveEvent>(extraBufferCapacity = 64)
@@ -138,6 +158,8 @@ class GeminiLiveClient @Inject constructor() {
         close()
         lastSetupFailure = null
         lastSetupTimedOut = false
+        serverMessages.set(0)
+        unreadFieldsLogged.clear()
         val ready = CompletableDeferred<Boolean>()
         val myGeneration = generation.incrementAndGet()
         fun isCurrent() = generation.get() == myGeneration
@@ -256,6 +278,15 @@ class GeminiLiveClient @Inject constructor() {
         } catch (e: Exception) {
             AppLogger.logError(TAG, "Failed to parse server message: $text", e)
             return
+        }
+        serverMessages.incrementAndGet()
+        // Nothing this client reads in it: say what it was (once per field and session) instead of dropping it silently.
+        if (message.setupComplete == null && message.serverContent == null && message.toolCall == null &&
+            message.toolCallCancellation == null && message.goAway == null && message.sessionResumptionUpdate == null
+        ) {
+            for (field in LiveMessageKeys.unknown(text)) {
+                if (unreadFieldsLogged.add(field)) AppLogger.log(TAG, "Server message with a field this app does not read: $field — ${text.take(400)}")
+            }
         }
 
         if (message.setupComplete != null) {

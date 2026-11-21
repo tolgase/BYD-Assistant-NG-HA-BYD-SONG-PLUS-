@@ -172,3 +172,6 @@ app/beta/*
 
 signing.properties
 *.keystore
+
+# Song PLUS edition: the signing key, its password and the update server's token never go into git.
+signing/

@@ -79,3 +79,12 @@ rebased onto it instead of carrying its own version of the same thing.
   on/off (off: the orb stays still), larger text (everything one step bigger for reading from the driver's seat).
 - Home top bar: app name, "car control on" pill and a glass settings button; a hint under the orb says the wheel
   button works too.
+
+## 1.7.6: the Update button is back, and a silent Gemini says so
+- **Self-update restored.** 1.7.5 was built without the update server's address, so it had no Update button. `build-voice.sh`
+  now reads the address and this car's token from `signing/update.env` (kept beside the signing key, never committed) on
+  every build, and warns loudly when a build has none. The app logs at start where its updates come from.
+- **When Gemini does not answer.** If the session is open but the server answers nothing for two turns in a row, the
+  driver now gets the error tone and a message (service busy or key quota) instead of the ordinary "done" tone.
+- **Diagnostics.** A server message made only of fields the app does not read (an error, a new kind) is logged once per
+  session instead of being dropped; the "no server response" line says how many messages the server sent at all.

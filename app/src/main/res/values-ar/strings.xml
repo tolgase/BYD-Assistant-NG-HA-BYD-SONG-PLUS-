@@ -77,6 +77,7 @@
     <string name="fail_generic">فشل الاتصال الصوتي — حاول مرة أخرى</string>
     <string name="fail_no_key">أضف مفتاح Gemini API في إعدادات BYD Assistant NG</string>
     <string name="err_mic_reopen">تعذّرت إعادة تشغيل الميكروفون.</string>
+    <string name="err_no_answer">لم يُجب Gemini. قد تكون الخدمة مشغولة أو انتهت حصة المفتاح. حاول مرة أخرى بعد قليل.</string>
     <string name="fail_lost">انقطع الاتصال الصوتي</string>
     <string name="classic_no_key">لم يُضبط مفتاح Gemini API بعد — أضفه في الإعدادات.</string>
     <string name="classic_cant_read">تعذّرت قراءة التسجيل.</string>

@@ -1273,10 +1273,16 @@ class LiveConversationController @Inject constructor(
         responseWatchdog = scope.launch {
             val timeout = if (firstWait) FIRST_RESPONSE_TIMEOUT_MS.coerceAtMost(responseTimeoutMs) else responseTimeoutMs
             delay(timeout)
-            AppLogger.log(TAG, "No server response ${timeout}ms after the user finished — giving up on this turn (sent $chunksThisTurn audio chunks)")
+            AppLogger.log(TAG, "No server response ${timeout}ms after the user finished — giving up on this turn (sent $chunksThisTurn audio chunks; ${liveClient.serverMessageCount} server messages on this session)")
             when {
                 endAfterReply -> endConversation()
                 conversationActive && ++unansweredTurns < MAX_UNANSWERED_TURNS -> resumeAfterReply(reopenQuickly = true)
+                // Song PLUS 1.7.6: the session is open and the server keeps saying nothing (seen on the car: every turn of
+                // five conversations). Ending with the ordinary "done" tone told the driver nothing; say what happened.
+                conversationActive -> {
+                    AppLogger.log(TAG, "The server did not answer $unansweredTurns turns in a row — telling the driver and ending the conversation")
+                    fail(AppLanguage.string(context, R.string.err_no_answer))
+                }
                 else -> endConversation()
             }
         }

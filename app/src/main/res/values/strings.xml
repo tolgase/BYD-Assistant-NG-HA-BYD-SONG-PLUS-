@@ -78,6 +78,7 @@
     <string name="fail_generic">The voice connection failed — try again</string>
     <string name="fail_no_key">Add your Gemini API key in the BYD Assistant NG settings</string>
     <string name="err_mic_reopen">Could not reopen the microphone.</string>
+    <string name="err_no_answer">Gemini did not answer. The service may be busy or the key\'s quota used up. Try again in a moment.</string>
     <string name="fail_lost">The voice connection was lost</string>
     <string name="classic_no_key">No Gemini API key configured yet — add one in Settings.</string>
     <string name="classic_cant_read">Could not read the recording.</string>

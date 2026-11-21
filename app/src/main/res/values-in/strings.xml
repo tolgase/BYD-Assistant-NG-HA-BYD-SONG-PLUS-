@@ -81,6 +81,7 @@
     <string name="fail_generic">Koneksi suara gagal — coba lagi</string>
     <string name="fail_no_key">Tambahkan kunci API Gemini Anda di pengaturan BYD Assistant NG</string>
     <string name="err_mic_reopen">Tidak dapat membuka kembali mikrofon.</string>
+    <string name="err_no_answer">Gemini tidak menjawab. Layanan mungkin sibuk atau kuota kunci habis. Coba lagi sebentar lagi.</string>
     <string name="fail_lost">Koneksi suara terputus</string>
     <string name="classic_no_key">Kunci API Gemini belum diatur — tambahkan di Pengaturan.</string>
     <string name="classic_cant_read">Tidak dapat membaca rekaman.</string>

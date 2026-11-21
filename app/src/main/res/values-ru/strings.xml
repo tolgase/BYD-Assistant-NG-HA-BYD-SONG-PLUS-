@@ -77,6 +77,7 @@
     <string name="fail_generic">Не удалось установить голосовое соединение — повторите попытку</string>
     <string name="fail_no_key">Добавьте ключ API Gemini в настройках BYD Assistant NG</string>
     <string name="err_mic_reopen">Не удалось снова открыть микрофон.</string>
+    <string name="err_no_answer">Gemini не ответил. Возможно, сервис занят или исчерпана квота ключа. Попробуйте чуть позже.</string>
     <string name="fail_lost">Голосовое соединение потеряно</string>
     <string name="classic_no_key">Ключ API Gemini ещё не задан — добавьте его в настройках.</string>
     <string name="classic_cant_read">Не удалось прочитать запись.</string>
