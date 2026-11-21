@@ -31,6 +31,13 @@ object CoreFeatures {
      */
     const val VOICE_CHANNEL_DEFAULT = true
 
+    /**
+     * Song PLUS 1.7.8: talking over the assistant to interrupt it is off until switched on. On the Song PLUS the mic hears
+     * the assistant's own voice as loud as a person, and the app took that for the driver and cut replies off in
+     * mid-sentence. Off, a reply is always finished; the steering-wheel button still stops it at once.
+     */
+    const val TALK_OVER_DEFAULT = false
+
     /** The voice channel's volume follows the cabin noise. */
     const val VOICE_CHANNEL_ADAPTIVE_DEFAULT = true
 }

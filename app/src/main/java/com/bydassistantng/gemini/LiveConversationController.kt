@@ -34,6 +34,7 @@ import com.bydassistantng.audio.SpeakOutsideTool
 import com.bydassistantng.audio.SpeechEndpointer
 import com.bydassistantng.audio.UtteranceHold
 import com.bydassistantng.audio.pcm16Rms
+import com.bydassistantng.data.CoreFeatures
 import com.bydassistantng.data.AssistantLanguage
 import com.bydassistantng.util.NetworkState
 import com.bydassistantng.data.AssistantVoices
@@ -175,8 +176,16 @@ private const val PRE_ROLL_CHUNKS = 16
 // caused falls with it; the user's voice does not. -18 dB.
 private const val DIP_VOLUME = 0.12f
 
+// Song PLUS 1.7.8: the turned-down sound needs the output's own delay to come out of the speakers; until then the mic
+// still hears the reply at full volume (which is how the echo "confirmed" itself). 7 chunks = 350 ms are not judged.
+private const val DIP_SETTLE_CHUNKS = 7
+// ...and a chunk only counts as the user at half the level that tripped the detector or more.
+private const val DIP_HOLD_FRACTION = 0.5
+
 // Speaker -> mic delay is ~100-150ms, smeared by the room; the reference window covers it.
-private const val REFERENCE_WINDOW_START_MS = 350L
+// Song PLUS 1.7.8: twice as far back. On the Song PLUS's voice channel the reply is still arriving at the mic well after
+// 350 ms, when the reference already read "nothing playing" and the bar fell to its fixed minimum.
+private const val REFERENCE_WINDOW_START_MS = 700L
 private const val REFERENCE_WINDOW_END_MS = 40L
 
 // Real speech through the processed mic peaks at 5,000+; the "end of speech" the endpointer sometimes
@@ -259,7 +268,7 @@ class LiveConversationController @Inject constructor(
         private set
     @Volatile var lastStartMessage = ""
         private set
-    @Volatile private var bargeInEnabled = true
+    @Volatile private var bargeInEnabled = CoreFeatures.TALK_OVER_DEFAULT
     private var onStatus: (suspend (TurnStatus) -> Unit)? = null
 
     // Kept so a session the server dropped between turns can be re-opened transparently.
@@ -299,6 +308,9 @@ class LiveConversationController @Inject constructor(
     // and again after it has spoken the result. Only the second is the end of the exchange.
     private var awaitingSpokenReply = false
     private var unansweredTurns = 0
+
+    // Song PLUS 1.7.8: whether the server has said anything at all in this conversation (see [armResponseWatchdog]).
+    private var serverAnsweredInConversation = false
 
     @Volatile private var gate = Gate.BLOCKED
 
@@ -347,7 +359,7 @@ class LiveConversationController @Inject constructor(
 
     // Between "the detector thinks that's the user" and "it is, cut the reply" / "it isn't, carry on": the
     // reply is turned down and the mic watched. Only touched from the capture thread and the resets below.
-    private val dipConfirmer = DipConfirmer()
+    private val dipConfirmer = DipConfirmer(settleChunks = DIP_SETTLE_CHUNKS, holdFraction = DIP_HOLD_FRACTION)
     @Volatile private var dipping = false
 
     // The last stretch of mic audio while BLOCKED, so a barge-in can include what led up to it. Only
@@ -436,6 +448,7 @@ class LiveConversationController @Inject constructor(
         awaitingSpokenReply = false
         discardReply = false
         unansweredTurns = 0
+        serverAnsweredInConversation = false
         // Song PLUS edition: a new conversation gets the whole recovery budget, and none of the last one's context —
         // a resumption handle kept from an earlier conversation would quietly reopen it instead.
         recovery.reset()
@@ -1020,7 +1033,8 @@ class LiveConversationController @Inject constructor(
                 } else if (bargeInEnabled && recorder.usesVoiceProcessing && bargeInPossible()) {
                     val now = SystemClock.elapsedRealtime()
                     val reference = player.referenceRms(now - REFERENCE_WINDOW_START_MS, now - REFERENCE_WINDOW_END_MS)
-                    if (bargeInDetector.onChunk(pcm16Rms(chunk), reference)) beginDip()
+                    val micRms = pcm16Rms(chunk)
+                    if (bargeInDetector.onChunk(micRms, reference)) beginDip(micRms)
                 }
             }
         }
@@ -1034,9 +1048,9 @@ class LiveConversationController @Inject constructor(
 
     /** The detector thinks the user is talking over the reply. Don't cut it yet: turn it right down and see
      * whether the mic stays loud (the user) or falls away (a burst of noise, the speakers' own echo). */
-    private fun beginDip() {
+    private fun beginDip(triggerRms: Int) {
         AppLogger.log(TAG, "Possible barge-in — turning the reply down to check (${bargeInDetector.summary()})")
-        dipConfirmer.begin()
+        dipConfirmer.begin(triggerRms)
         dipping = true
         player.setVolume(DIP_VOLUME)
     }
@@ -1279,7 +1293,9 @@ class LiveConversationController @Inject constructor(
                 conversationActive && ++unansweredTurns < MAX_UNANSWERED_TURNS -> resumeAfterReply(reopenQuickly = true)
                 // Song PLUS 1.7.6: the session is open and the server keeps saying nothing (seen on the car: every turn of
                 // five conversations). Ending with the ordinary "done" tone told the driver nothing; say what happened.
-                conversationActive -> {
+                // 1.7.8: only when it has said nothing in the whole conversation. After it has answered, two turns
+                // with no answer are almost always two noises taken for speech, and "Gemini did not answer" was wrong.
+                conversationActive && !serverAnsweredInConversation -> {
                     AppLogger.log(TAG, "The server did not answer $unansweredTurns turns in a row — telling the driver and ending the conversation")
                     fail(AppLanguage.string(context, R.string.err_no_answer))
                 }
@@ -1462,6 +1478,9 @@ class LiveConversationController @Inject constructor(
         when (event) {
             LiveEvent.TurnComplete, is LiveEvent.Failed, LiveEvent.Closed -> responseWatchdog?.cancel()
             else -> if (!isListening) armResponseWatchdog()
+        }
+        if (event is LiveEvent.Audio || event is LiveEvent.OutputTranscript || event is LiveEvent.InputTranscript || event is LiveEvent.ToolCall) {
+            serverAnsweredInConversation = true
         }
         if (event is LiveEvent.Audio || event is LiveEvent.OutputTranscript) {
             awaitingSpokenReply = false

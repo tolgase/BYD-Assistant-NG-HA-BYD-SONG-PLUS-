@@ -22,6 +22,16 @@ package com.bydassistantng.audio
  * echo estimate comes out too high and they have to speak up — a barge-in is missed, but the reply is
  * never cut off by the assistant's own voice.
  *
+ * Song PLUS 1.7.8, from a car where the assistant's voice comes back into the mic as loud as a person talking (a
+ * coupling of 0.3 to 1.0 on the voice channel, against the 0.17 at most this was built around) and replies were being
+ * cut off by their own echo:
+ *  - once a reply has begun ([startReply]) nothing counts as the user until its echo has been measured. The bar used to
+ *    be the fixed minimum in that gap, which the tail of the previous sentence cleared;
+ *  - the echo is measured from [calibrationSkipMs] into the reply, when it has had time to arrive, and from the upper
+ *    part of what was seen rather than the middle: an echo that is under-measured is what cuts a reply off;
+ *  - an echo measured at [loudEchoCoupling] or more is as loud as a voice. The mic cannot tell the two apart, so that
+ *    reply is not interruptible by voice at all ([echoTooLoud]); the button still stops it.
+ *
  * Feed it one chunk at a time via [onChunk] (mic RMS and the playback RMS expected to be reaching the
  * mic right now). Call [startReply] when a reply begins playing. Safe to call from several threads.
  */
@@ -41,6 +51,10 @@ class BargeInDetector(
     /** Mic-above-ambient per unit of playback that can still be echo. Measured on the car: echo up to
      * ~0.17, genuine speech from 0.35 — the ceiling sits between, nearer the echo. */
     private val echoCeiling: Double = 0.25,
+    /** The start of a reply that is left out of the echo measurement: its sound has not reached the mic yet. */
+    private val calibrationSkipMs: Int = 250,
+    /** An echo measured this loud (mic above ambient per unit of playback) cannot be told from the user's voice. */
+    private val loudEchoCoupling: Double = 0.25,
 ) {
     /**
      * The absolute minimum a mic level has to clear (see [minBargeInRms]); the voice sensitivity setting moves it for a
@@ -53,6 +67,9 @@ class BargeInDetector(
     private var replyMs = 0
     private val calibrationSamples = ArrayList<Double>()
     private var calibrated = false
+
+    // True from [startReply]: only a reply has an echo to measure before anything may count as the user.
+    private var inReply = false
     private val recent = BooleanArray(windowChunks)
     private var recentIndex = 0
 
@@ -75,6 +92,7 @@ class BargeInDetector(
     /** A new reply started playing: forget the last reply's echo estimate, keep the ambient one. */
     @Synchronized
     fun startReply() {
+        inReply = true
         replyMs = 0
         recent.fill(false)
         calibrationSamples.clear()
@@ -99,7 +117,9 @@ class BargeInDetector(
         val bar = maxOf(minRms.toDouble(), floorOrZero() * noiseMultiplier, floorOrZero() + echoAllowance)
         lastMic = micRms; lastReference = referenceRms; lastBar = bar.toInt()
 
-        recent[recentIndex] = micRms >= bar
+        // Within a reply: not before its echo is known, and not at all when that echo is as loud as a voice.
+        val canTell = !inReply || (calibrated && echoCoupling < loudEchoCoupling)
+        recent[recentIndex] = canTell && micRms >= bar
         recentIndex = (recentIndex + 1) % windowChunks
         val triggered = recent.count { it } >= needChunks
         if (triggered && playing) triggerRatio = (micRms - floorOrZero()).coerceAtLeast(0.0) / referenceRms
@@ -121,10 +141,13 @@ class BargeInDetector(
     private fun learnEcho(micRms: Int, referenceRms: Int) {
         val ratio = ((micRms - floorOrZero()).coerceAtLeast(0.0)) / referenceRms
         if (!calibrated) {
-            calibrationSamples += ratio
+            // The first moments are left out: the reply is not coming out of the speakers yet (see [calibrationSkipMs]).
+            if (replyMs > calibrationSkipMs) calibrationSamples += ratio
+            if (calibrationSamples.isEmpty()) return
             if (replyMs >= calibrationMs && calibrationSamples.size >= 4) {
-                // The median, so one chunk of the user's own voice or a click can't skew it.
-                echoCoupling = calibrationSamples.sorted()[calibrationSamples.size / 2]
+                // The upper quartile: a single click or one chunk of the user's voice still can't set it, and an echo
+                // that is still building up is not measured too low.
+                echoCoupling = calibrationSamples.sorted()[calibrationSamples.size * 3 / 4]
                 calibrated = true
             } else {
                 // Until then, assume the worst seen so far: no barge-in during the first moments.
@@ -139,9 +162,13 @@ class BargeInDetector(
         }
     }
 
+    /** True when this reply's echo is too loud for the mic to tell it from the user's voice: no talking over it. */
+    val echoTooLoud: Boolean @Synchronized get() = inReply && calibrated && echoCoupling >= loudEchoCoupling
+
     private fun floorOrZero(): Double = if (noiseFloor == Double.MAX_VALUE) 0.0 else noiseFloor
 
     @Synchronized
     fun summary(): String =
-        "bargein: mic=$lastMic ref=$lastReference bar=$lastBar floor=${floorOrZero().toInt()} echoCoupling=${"%.3f".format(echoCoupling)} calibrated=$calibrated"
+        "bargein: mic=$lastMic ref=$lastReference bar=$lastBar floor=${floorOrZero().toInt()} echoCoupling=${"%.3f".format(echoCoupling)} calibrated=$calibrated" +
+            (if (inReply && calibrated && echoCoupling >= loudEchoCoupling) " echoTooLoud" else "")
 }

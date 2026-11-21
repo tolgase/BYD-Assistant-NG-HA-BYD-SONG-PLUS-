@@ -185,7 +185,7 @@
     <string name="memory_full">Lista jest pełna (%1$d pozycji). Najpierw coś zapomnij.</string>
     <string name="memory_duplicate">To jest już zapamiętane.</string>
     <string name="barge_title">Mów asystentowi w słowo</string>
-    <string name="barge_desc">Zacznij mówić, gdy on mówi, a przestanie i zacznie słuchać. Wyłącz, jeśli kiedykolwiek przerywa sam sobie przez pomyłkę.</string>
+    <string name="barge_desc">Zacznij mówić, gdy on mówi, a przestanie i zacznie słuchać. Wyłączone, dopóki tego nie włączysz: w tym samochodzie mikrofon głośno słyszy głos samego asystenta i może wziąć go za twój, co urywa odpowiedź w pół zdania. Gdy wyłączone, zawsze kończy to, co mówi; przycisk na kierownicy zatrzymuje go od razu.</string>
     <string name="vehicle_title">Sterowanie samochodem</string>
     <string name="vehicle_desc">Pozwala asystentowi naprawdę obsługiwać funkcje samochodu, a nie tylko o nich mówić.</string>
     <string name="vehicle_warning_title">Włączyć sterowanie samochodem?</string>

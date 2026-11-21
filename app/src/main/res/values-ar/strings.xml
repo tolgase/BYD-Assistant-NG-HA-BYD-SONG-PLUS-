@@ -185,7 +185,7 @@
     <string name="memory_full">القائمة ممتلئة (%1$d عنصرًا). انسَ شيئًا أولًا.</string>
     <string name="memory_duplicate">هذا مُتذكَّر بالفعل.</string>
     <string name="barge_title">التحدث فوق المساعد</string>
-    <string name="barge_desc">ابدأ الكلام أثناء حديثه فيتوقف ويستمع إليك. أوقفه إذا قاطع نفسه بالخطأ.</string>
+    <string name="barge_desc">ابدأ الكلام أثناء حديثه فيتوقف ويستمع إليك. متوقف ما لم تفعّله: في هذه السيارة يلتقط الميكروفون صوت المساعد نفسه بقوة وقد يظنه صوتك، فيقطع الرد في منتصف الجملة. عند إيقافه يُكمل المساعد كلامه دائمًا، وزر المقود يوقفه فورًا.</string>
     <string name="vehicle_title">التحكم بالسيارة</string>
     <string name="vehicle_desc">يتيح للمساعد تشغيل عناصر التحكم في السيارة فعلياً، لا الحديث عنها فقط.</string>
     <string name="vehicle_warning_title">تفعيل التحكم بالسيارة؟</string>

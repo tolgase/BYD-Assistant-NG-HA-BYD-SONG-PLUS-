@@ -186,7 +186,7 @@
     <string name="memory_full">The list is full (%1$d items). Forget something first.</string>
     <string name="memory_duplicate">That is already remembered.</string>
     <string name="barge_title">Talk over the assistant</string>
-    <string name="barge_desc">Start speaking while it is talking and it stops and listens. Turn off if it ever cuts itself off by mistake.</string>
+    <string name="barge_desc">Start speaking while it is talking and it stops and listens. Off unless you switch it on: in this car the microphone hears the assistant\'s own voice loudly and can take it for yours, which stops a reply in mid-sentence. Off, it always finishes what it is saying; the steering-wheel button stops it at once.</string>
     <string name="vehicle_title">Vehicle control</string>
     <string name="vehicle_desc">Lets the assistant actually operate car controls, not just talk about them.</string>
     <string name="vehicle_warning_title">Enable vehicle control?</string>

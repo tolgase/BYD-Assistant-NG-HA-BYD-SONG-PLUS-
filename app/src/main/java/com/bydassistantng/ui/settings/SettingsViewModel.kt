@@ -86,7 +86,7 @@ class SettingsViewModel @Inject constructor(
     val vehicleControlEnabled: StateFlow<Boolean> = preferencesRepository.vehicleControlEnabled
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), CoreFeatures.VEHICLE_CONTROL_DEFAULT)
     val bargeInEnabled: StateFlow<Boolean> = preferencesRepository.bargeInEnabled
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), true)
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), CoreFeatures.TALK_OVER_DEFAULT)
 
     val voiceSensitivity: StateFlow<Int> = preferencesRepository.voiceSensitivity
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), VoiceSensitivity.DEFAULT)

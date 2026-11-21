@@ -88,3 +88,14 @@ rebased onto it instead of carrying its own version of the same thing.
   driver now gets the error tone and a message (service busy or key quota) instead of the ordinary "done" tone.
 - **Diagnostics.** A server message made only of fields the app does not read (an error, a new kind) is logged once per
   session instead of being dropped; the "no server response" line says how many messages the server sent at all.
+
+## 1.7.8: the assistant finishes what it is saying
+- **Replies were being cut off in mid-sentence.** On the Song PLUS the assistant's voice comes back into the microphone
+  as loud as a person talking, and the "talk over the assistant" feature took it for the driver interrupting.
+- **Talking over the assistant is now off unless switched on** (Settings → Conversation). Off, a reply is always
+  finished; the steering-wheel button still stops it at once. It is off after the update whatever it was set to before.
+- **For those who switch it on:** nothing counts as an interruption before a reply's echo has been measured; a reply
+  whose echo is as loud as a voice cannot be interrupted by voice; the check that turns the reply down now waits for the
+  turned-down sound to be heard before judging, and needs the microphone to stay near the level that tripped it.
+- "Gemini did not answer" is only said when the server has answered nothing in the whole conversation.
+- No 1.7.7 was released from this line (the number was used by a design preview).

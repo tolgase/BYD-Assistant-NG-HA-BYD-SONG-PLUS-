@@ -70,7 +70,9 @@ class PreferencesRepository @Inject constructor(@ApplicationContext context: Con
         val ASSISTANT_LANGUAGE = stringPreferencesKey("assistant_language")
         val VEHICLE_CONTROL_ENABLED = booleanPreferencesKey("vehicle_control_enabled")
         val TRIGGER_KEY_CODE = intPreferencesKey("trigger_key_code")
-        val BARGE_IN_ENABLED = booleanPreferencesKey("barge_in_enabled")
+        // Song PLUS 1.7.8: a new name on purpose. Under the old one ("barge_in_enabled") the setting was on by default and
+        // cut replies off on this car; read under a new name it is off after the update whatever was stored before.
+        val BARGE_IN_ENABLED = booleanPreferencesKey("talk_over_enabled")
         val ARABIC_DIALECT = stringPreferencesKey("arabic_dialect")
         val ASSISTANT_VOICE = stringPreferencesKey("assistant_voice")
         val WEB_SEARCH_ENABLED = booleanPreferencesKey("web_search_enabled")
@@ -265,7 +267,7 @@ class PreferencesRepository @Inject constructor(@ApplicationContext context: Con
 
     /** Whether the user can talk over the assistant to interrupt it. On by default; off makes the mic
      * wait until the assistant has finished each reply. */
-    val bargeInEnabled: Flow<Boolean> = dataStore.data.map { it[Keys.BARGE_IN_ENABLED] ?: true }
+    val bargeInEnabled: Flow<Boolean> = dataStore.data.map { it[Keys.BARGE_IN_ENABLED] ?: CoreFeatures.TALK_OVER_DEFAULT }
     suspend fun setBargeInEnabled(enabled: Boolean) {
         dataStore.edit { it[Keys.BARGE_IN_ENABLED] = enabled }
     }
