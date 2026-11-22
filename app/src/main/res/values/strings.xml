@@ -482,6 +482,8 @@
     <string name="drive_coach_title">Drive coach</string>
     <string name="drive_coach_desc">While the car is on, the assistant follows speed, battery and range (in memory only), so you can ask how you drove over the last 15 or 30 minutes and how to use less energy.</string>
     <string name="drive_tips_title">Spoken drive tips</string>
+    <string name="calm_coach_title">A calming word when driving fast</string>
+    <string name="calm_coach_desc">When the car has been going very fast for a while, or the speed keeps jumping up and down, the assistant says one short, friendly line to help you ease off. Rare: never in the first minutes of a trip, at least ten minutes apart, three times a trip at most, never during a phone call. It is only a word of advice: it never touches the car.</string>
     <string name="drive_tips_frequency_title">How often</string>
     <string name="drive_tips_freq_rare">Rare</string>
     <string name="drive_tips_freq_normal">Normal</string>

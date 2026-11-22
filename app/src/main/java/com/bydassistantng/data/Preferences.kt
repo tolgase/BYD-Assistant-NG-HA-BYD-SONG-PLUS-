@@ -109,6 +109,7 @@ class PreferencesRepository @Inject constructor(@ApplicationContext context: Con
         val WELCOME_SUMMARY = booleanPreferencesKey("welcome_summary")
         val DRIVE_COACH = booleanPreferencesKey("drive_coach")
         val DRIVE_TIPS = booleanPreferencesKey("drive_tips")
+        val CALM_COACH = booleanPreferencesKey("calm_coach")
         val DRIVE_TIP_FREQUENCY = stringPreferencesKey("drive_tip_frequency")
         val DRIVE_TIP_VERBOSITY = stringPreferencesKey("drive_tip_verbosity")
         val VOICE_SENSITIVITY = intPreferencesKey("voice_sensitivity")
@@ -223,6 +224,12 @@ class PreferencesRepository @Inject constructor(@ApplicationContext context: Con
     /** Song PLUS edition: now and then, a short spoken tip while driving (and a break after two hours); needs the coach. */
     val driveTips: Flow<Boolean> = dataStore.data.map { (it[Keys.DRIVE_TIPS] ?: true) && (it[Keys.DRIVE_COACH] ?: true) }
     val driveTipsSetting: Flow<Boolean> = dataStore.data.map { it[Keys.DRIVE_TIPS] ?: true }
+
+    /** Song PLUS 1.7.9: a short calming word when the driver is going very fast or driving restlessly. On unless switched off. */
+    val calmCoach: Flow<Boolean> = dataStore.data.map { it[Keys.CALM_COACH] ?: true }
+    suspend fun setCalmCoach(enabled: Boolean) {
+        dataStore.edit { it[Keys.CALM_COACH] = enabled }
+    }
     suspend fun setDriveTips(enabled: Boolean) {
         dataStore.edit { it[Keys.DRIVE_TIPS] = enabled }
     }

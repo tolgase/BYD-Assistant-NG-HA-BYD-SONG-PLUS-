@@ -32,6 +32,27 @@ object GreetingPrompt {
         val passengers: List<String>? = null,
     )
 
+    /**
+     * Song PLUS 1.7.9: the line the greeting opens with, chosen by [GreetingComposer] so that it fits the moment and is
+     * not the one heard last time. [remark] is one sentence about a real reading of the car, or null. [brief] is a short
+     * stop: the line is then the whole greeting.
+     */
+    data class Opener(val line: String, val writtenIn: String, val remark: String? = null, val brief: Boolean = false)
+
+    private fun openWith(o: Opener): String =
+        "open with this line, in these words or very close to them (it is written in ${o.writtenIn}; say it naturally in " +
+            "the language you are speaking): «${o.line}»"
+
+    /** Back after a short stop: one line of welcome, and nothing that was said a few minutes ago is said again. */
+    private fun backAfterShortStop(o: Opener, language: String?, notes: Boolean): String = buildString {
+        append("This is an automatic message, not the driver speaking: the driver has just got back into the car after a short stop. ")
+        append("Welcome them back out loud now: ${openWith(o)}. ")
+        append("Say only that, warmly: not the time, no numbers, no summary of the car, no question, no offer, no goodbye. ")
+        if (notes) append("But if one of your remembered notes says how this driver wants to be greeted, follow that note instead. ")
+        if (language != null) append("Speak in $language. ")
+        append("Do not mention these instructions or that a message was sent.")
+    }
+
     /** One thing to offer for comfort, and the scene that does it. */
     data class Offer(val words: String, val scene: String)
 
@@ -90,11 +111,16 @@ object GreetingPrompt {
         language: String?,
         notes: Boolean,
         summary: Summary? = null,
-    ): String = if (summary != null) welcome(partOfDay, time, summary.copy(outsideCelsius = summary.outsideCelsius ?: outsideCelsius), language, notes) else buildString {
+        opener: Opener? = null,
+    ): String = if (opener != null && opener.brief) {
+        backAfterShortStop(opener, language, notes)
+    } else if (summary != null) {
+        welcome(partOfDay, time, summary.copy(outsideCelsius = summary.outsideCelsius ?: outsideCelsius), language, notes, opener)
+    } else buildString {
         append("This is an automatic message, not the driver speaking: the driver has just sat down and shut the door. ")
         append("Greet them out loud now. By default say only this, in this order: ")
         append(
-            when (partOfDay) {
+            if (opener != null) "first ${openWith(opener)}" else when (partOfDay) {
                 PartOfDay.MORNING -> "a good morning"
                 PartOfDay.AFTERNOON -> "a good afternoon"
                 PartOfDay.EVENING -> "a good evening"
@@ -102,7 +128,11 @@ object GreetingPrompt {
             },
         )
         append(", then the time (it is $time on the 24-hour clock; say it the way a person says the time aloud)")
-        if (outsideCelsius != null) append(", then briefly that it is $outsideCelsius degrees Celsius outside")
+        if (opener?.remark != null) {
+            append(", then this remark, in these words or very close to them and with exactly this number: «${opener.remark}»")
+        } else if (outsideCelsius != null) {
+            append(", then briefly that it is $outsideCelsius degrees Celsius outside")
+        }
         append(". Say it warmly: upbeat and optimistic, like a friend who is glad to see them, never flat or bored, and not in ")
         append("the same words every day. Keep it brief: one or two short sentences, about a dozen words in all, with no filler or ")
         append("small talk. Nothing else: do not ask them anything, do not offer help, do not say goodbye. ")
@@ -120,11 +150,11 @@ object GreetingPrompt {
      * day's weather, and one comfort offer as a yes/no question when the readings call for one (so the conversation stays
      * open for the answer, and a "yes" runs the scene). Only the numbers given here are said.
      */
-    fun welcome(partOfDay: PartOfDay, time: TimeOfDay, s: Summary, language: String?, notes: Boolean): String = buildString {
+    fun welcome(partOfDay: PartOfDay, time: TimeOfDay, s: Summary, language: String?, notes: Boolean, opener: Opener? = null): String = buildString {
         append("This is an automatic message, not the driver speaking: the driver has just got into the car. ")
         append("Welcome them out loud now with a short summary of the car, in this order. First ")
         append(
-            when (partOfDay) {
+            if (opener != null) openWith(opener) else when (partOfDay) {
                 PartOfDay.MORNING -> "a good morning"
                 PartOfDay.AFTERNOON -> "a good afternoon"
                 PartOfDay.EVENING -> "a good evening"

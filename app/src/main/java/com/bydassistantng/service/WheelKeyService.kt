@@ -4,6 +4,7 @@ import android.accessibilityservice.AccessibilityService
 import android.content.Context
 import androidx.annotation.StringRes
 import android.content.Intent
+import android.media.AudioManager
 import android.os.Handler
 import android.os.Looper
 import android.view.KeyEvent
@@ -14,6 +15,8 @@ import com.bydassistantng.audio.Earcons
 import com.bydassistantng.audio.LivePcmRecorder
 import com.bydassistantng.quick.QuickCommands
 import com.bydassistantng.quick.QuickParser
+import com.bydassistantng.drive.CalmChoice
+import com.bydassistantng.drive.CalmLines
 import com.bydassistantng.drive.DriveMonitor
 import com.bydassistantng.drive.DriveTipPrompt
 import com.bydassistantng.data.AssistantLanguage
@@ -29,6 +32,10 @@ import com.bydassistantng.gemini.StartFailure
 import com.bydassistantng.gemini.TurnStatus
 import com.bydassistantng.greeting.GreetResult
 import com.bydassistantng.greeting.GreetingHost
+import com.bydassistantng.greeting.GreetingMemory
+import com.bydassistantng.greeting.LineLanguages
+import com.bydassistantng.greeting.LineMemory
+import com.bydassistantng.greeting.LinePicker
 import com.bydassistantng.ui.EXTRA_REQUEST_MIC_PERMISSION
 import com.bydassistantng.ui.MainActivity
 import com.bydassistantng.R
@@ -48,11 +55,18 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
 import javax.inject.Inject
+import kotlin.random.Random
 
 private const val TAG = "WheelKeyService"
 private const val RECORDED_AUDIO_MIME_TYPE = "audio/m4a"
 private const val CLASSIC_ANSWER_SHOWN_MS = 8_000L
 private const val OFFLINE_SHOWN_MS = 8_000L
+
+// How many calming lines are remembered as said: half of them, so that none comes back before many others have.
+private const val CALM_HISTORY = 8
+
+// AudioManager.MODE_CALL_SCREENING, which has no name before Android 11.
+private const val AUDIO_MODE_CALL_SCREENING = 4
 
 /**
  * Starts and stops a voice turn from the steering-wheel mic button, and hosts that turn.
@@ -109,6 +123,22 @@ class WheelKeyService : AccessibilityService(), GreetingHost {
             busy = { liveConversationController.inConversation || offlineTurnActive },
             read = { (vehicleController.query(VehicleQuery.CAR_STATUS) as? VehicleDispatchResult.Success)?.note },
             tipsEnabled = { preferencesRepository.driveTips.first() },
+            // Song PLUS 1.7.9: the calming word (very fast or restless driving), with its own switch.
+            calmEnabled = { preferencesRepository.calmCoach.first() },
+            quiet = { phoneCallGoingOn() },
+            calmLine = { reason ->
+                val language = LineLanguages.resolve(
+                    preferencesRepository.assistantLanguage.first(),
+                    preferencesRepository.arabicDialect.first(),
+                    AppLanguage.locale(this).language,
+                )
+                LinePicker.pick(CalmLines.forReason(reason), lineMemory.recentLines(GreetingMemory.CALM), Random.Default)
+                    ?.let { CalmChoice(it.id, it.text(language), language.promptName) }
+            },
+            calmSaid = { choice ->
+                lineMemory.saveRecentLines(GreetingMemory.CALM, LinePicker.remember(lineMemory.recentLines(GreetingMemory.CALM), choice.id, CALM_HISTORY))
+            },
+            onMoving = { atMs, rideMinutes -> lineMemory.saveMoving(atMs, rideMinutes) },
             frequency = { preferencesRepository.driveTipFrequency.first() },
             // Said like the greeting: same speaker (the driver's headrest where the car has one), same language.
             speak = { tip ->
@@ -123,6 +153,21 @@ class WheelKeyService : AccessibilityService(), GreetingHost {
             },
         )
         AppLogger.log(TAG, "Connected, watching key $triggerKeyCode")
+    }
+
+    private val lineMemory by lazy { LineMemory(this) }
+
+    /**
+     * Whether a phone call is ringing or going on, as far as Android says (the audio mode). Read only; if it cannot be
+     * told, the answer is no. A navigation prompt cannot be told apart from other sound, so it is not looked for.
+     */
+    private fun phoneCallGoingOn(): Boolean = try {
+        when ((getSystemService(Context.AUDIO_SERVICE) as? AudioManager)?.mode) {
+            AudioManager.MODE_IN_CALL, AudioManager.MODE_IN_COMMUNICATION, AudioManager.MODE_RINGTONE, AUDIO_MODE_CALL_SCREENING -> true
+            else -> false
+        }
+    } catch (e: Exception) {
+        false
     }
 
     // Key filtering is all this service is for; it has no use for window/content events.

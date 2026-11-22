@@ -99,3 +99,25 @@ rebased onto it instead of carrying its own version of the same thing.
   turned-down sound to be heard before judging, and needs the microphone to stay near the level that tripped it.
 - "Gemini did not answer" is only said when the server has answered nothing in the whole conversation.
 - No 1.7.7 was released from this line (the number was used by a design preview).
+
+## 1.7.9 (not released): a greeting that fits the moment, and a calming word
+Built on 1.7.8 on the branch `dynamic-greetings`. Simulated in unit tests only; not yet heard on the car.
+- **The greeting opens with a line chosen for the moment**, from 52 written by hand in English, French, Arabic and
+  Tunisian Derja: the part of the day (early morning, morning, noon, afternoon, evening, late night), Monday morning,
+  Friday evening, the weekend, the first start of the day, back later the same day, back after a long ride. The line said
+  last time is never said again, nor any of the last fourteen while another fits. The assistant still says it in its own
+  voice; Russian, Polish and Indonesian get the English line to say in their language.
+- **Back within half an hour** (fuel, a shop): one line of welcome, and neither the time nor the summary of the car again.
+- **One remark on a real reading** in the plain greeting (not the welcome summary, which already says the numbers): a low
+  or a full battery, low fuel, a hot, cold or lovely day. Only a number the car reported is ever said; with no reading
+  the greeting is the line, the time and nothing made up.
+- **A calming word** (Settings → Car → the companion → "A calming word when driving fast", on by default): when the car has
+  been at 130 km/h or more for a minute, at 150 at all, or the speed has jumped up and down by 35 km/h or more five times
+  in five minutes on a fast road, the assistant says one short, warm line (sixteen of them, in the four languages).
+  Never in the first three minutes of a trip, ten minutes of silence after the first and twenty after the second, three
+  in a trip at most, not within three minutes of another remark, never during a conversation or a phone call. The
+  companion's "how often" setting stretches the silences. The thresholds are in `CalmCoach.Config`.
+- It is advice only: nothing here commands the car, changes a safety system or keeps the head unit awake. The speed is
+  read as before, once every thirty seconds, so a single hard push on a pedal is not seen — only speed over time.
+- What is remembered for this (when the car last moved, when the driver was last greeted, which lines were said) stays
+  in the app's own settings on the head unit.

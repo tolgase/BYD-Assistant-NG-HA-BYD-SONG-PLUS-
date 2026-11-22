@@ -65,6 +65,7 @@ internal fun AssistantPane(viewModel: SettingsViewModel) {
     val welcomeSummary by viewModel.welcomeSummary.collectAsState()
     val driveCoach by viewModel.driveCoach.collectAsState()
     val driveTips by viewModel.driveTips.collectAsState()
+    val calmCoach by viewModel.calmCoach.collectAsState()
     val driveTipFrequency by viewModel.driveTipFrequency.collectAsState()
     val driveTipVerbosity by viewModel.driveTipVerbosity.collectAsState()
     val autoStartConfirmed = autoStartConfirmed(viewModel)
@@ -334,6 +335,14 @@ internal fun AssistantPane(viewModel: SettingsViewModel) {
                     )
                 }
                 if (driveTips) {
+                    row(nested = true) {
+                        SwitchSetting(
+                            title = stringResource(R.string.calm_coach_title),
+                            subtitle = stringResource(R.string.calm_coach_desc),
+                            checked = calmCoach,
+                            onCheckedChange = { viewModel.setCalmCoach(it) },
+                        )
+                    }
                     row(nested = true) {
                         SettingRow(
                             title = stringResource(R.string.drive_tips_frequency_title),

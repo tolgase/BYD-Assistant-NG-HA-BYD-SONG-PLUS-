@@ -143,6 +143,9 @@ class SettingsViewModel @Inject constructor(
     fun setDriveTips(enabled: Boolean) {
         viewModelScope.launch { preferencesRepository.setDriveTips(enabled) }
     }
+    val calmCoach: StateFlow<Boolean> = preferencesRepository.calmCoach
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), true)
+    fun setCalmCoach(enabled: Boolean) { viewModelScope.launch { preferencesRepository.setCalmCoach(enabled) } }
     val driveTipFrequency: StateFlow<com.bydassistantng.drive.DriveTipFrequency> = preferencesRepository.driveTipFrequency
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), com.bydassistantng.drive.DriveTipFrequency.NORMAL)
     fun setDriveTipFrequency(frequency: com.bydassistantng.drive.DriveTipFrequency) { viewModelScope.launch { preferencesRepository.setDriveTipFrequency(frequency) } }

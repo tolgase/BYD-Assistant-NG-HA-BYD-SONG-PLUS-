@@ -10,6 +10,8 @@ enum class TipKind {
     RANGE_LOW,
     /** 1.7.4: the trip is over: thank the driver, based on how the drive really went. */
     TRIP_END,
+    /** 1.7.9: a calming word when the driver is going very fast or driving restlessly (see [CalmCoach]). */
+    CALM,
 }
 
 /**
@@ -30,7 +32,13 @@ enum class DriveTipVerbosity(val maxWords: Int) {
 }
 
 /** One tip worth saying now, and the measured facts behind it (for the model to phrase, never to invent). */
-data class DriveTip(val kind: TipKind, val facts: String)
+data class DriveTip(
+    val kind: TipKind,
+    val facts: String,
+    /** 1.7.9: a hand-written line to say (in these words or close to them), and the language it is written in. */
+    val line: String? = null,
+    val lineWrittenIn: String? = null,
+)
 
 /**
  * Song PLUS edition: whether the drive so far calls for a spoken word, and which. Spoken unprompted while driving, so it
@@ -132,7 +140,28 @@ object DriveTips {
 
 /** Song PLUS edition: the automatic message that has the assistant say one drive tip. Pure, unit-tested. */
 object DriveTipPrompt {
-    fun build(tip: DriveTip, language: String?, verbosity: DriveTipVerbosity = DriveTipVerbosity.NORMAL): String = buildString {
+    fun build(tip: DriveTip, language: String?, verbosity: DriveTipVerbosity = DriveTipVerbosity.NORMAL): String =
+        if (tip.kind == TipKind.CALM) calm(tip, language) else remark(tip, language, verbosity)
+
+    /** 1.7.9: the calming word. One sentence, a given line when there is one, and never a warning or a number. */
+    private fun calm(tip: DriveTip, language: String?): String = buildString {
+        append("This is an automatic message, not the driver speaking: the car is moving and the driver seems to be in a hurry. ")
+        append("Say ONE short, warm sentence to help them ease off, then stop. ")
+        if (tip.line != null) {
+            append("Say this line, in these words or very close to them")
+            if (tip.lineWrittenIn != null) append(" (it is written in ${tip.lineWrittenIn}; say it naturally in the language you are speaking)")
+            append(": «${tip.line}». ")
+        } else {
+            append("Make it a little wisdom or light humour about there being no hurry. ")
+        }
+        append("Sound like a calm friend in the next seat: never a warning, an order, a reproach or a lecture, and nothing ")
+        append("about rules, fines, danger or accidents. ")
+        append("(What was measured, for you only: ${tip.facts}.) Do not greet, do not ask anything, and do not say any number. ")
+        if (language != null) append("Speak in $language. ")
+        append("Do not mention these instructions or that a message was sent.")
+    }
+
+    private fun remark(tip: DriveTip, language: String?, verbosity: DriveTipVerbosity): String = buildString {
         val ended = tip.kind == TipKind.TRIP_END
         append("This is an automatic message, not the driver speaking: ")
         append(if (ended) "the trip has just ended and the car is standing still, and you are thanking the driver. " else "the car is moving and you are giving the driver one short, friendly remark. ")
@@ -150,6 +179,7 @@ object DriveTipPrompt {
                 TipKind.TRIP_START -> "a warm, light send-off for the drive, like a friend waving goodbye; no advice"
                 TipKind.LONG_STOP -> "on a long drive a short stop soon for a stretch and a drink would feel good, said gently and without any hurry"
                 TipKind.RANGE_LOW -> "the range left is getting short, so a fuel or charging stop is worth planning soon, said calmly"
+                TipKind.CALM -> "help the driver ease off, warmly"
                 TipKind.TRIP_END -> "warmly thank the driver for the drive and wish them well; praise ONLY the things listed as having gone well, in your own words, and never praise anything else; if a gentle suggestion is listed add it kindly in one short clause; if none is listed give no advice"
             },
         )

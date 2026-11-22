@@ -18,6 +18,8 @@ import com.bydassistantng.vehicle.VehicleDispatchResult
 import com.bydassistantng.vehicle.VehicleQuery
 import dagger.hilt.android.qualifiers.ApplicationContext
 import java.util.Calendar
+import java.util.TimeZone
+import kotlin.random.Random
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlinx.coroutines.CancellationException
@@ -90,6 +92,13 @@ class GreetingCoordinator internal constructor(
     // Song PLUS edition: whether to welcome with a summary of the car, and where the car is (for the weather).
     private val summaryWanted: suspend () -> Boolean = { false },
     private val place: suspend () -> String? = { null },
+    // Song PLUS 1.7.9: the opening line is chosen for the moment (see [GreetingComposer]). Null = the plain greeting.
+    private val lineLanguage: suspend () -> LineLanguage? = { null },
+    private val memory: GreetingMemory = GreetingMemory.None,
+    /** 1 = Monday … 7 = Sunday. */
+    private val dayOfWeek: () -> Int = { 1 },
+    private val zoneOffsetMs: (Long) -> Long = { 0L },
+    private val random: Random = Random.Default,
 ) {
     @Inject
     constructor(
@@ -123,6 +132,13 @@ class GreetingCoordinator internal constructor(
         log = { AppLogger.log(TAG, it) },
         summaryWanted = { preferences.welcomeSummary.first() },
         place = { CarLocation.placeName(context) },
+        lineLanguage = {
+            LineLanguages.resolve(preferences.assistantLanguage.first(), preferences.arabicDialect.first(), AppLanguage.locale(context).language)
+        },
+        memory = LineMemory(context),
+        // Calendar counts from Sunday = 1.
+        dayOfWeek = { (Calendar.getInstance().get(Calendar.DAY_OF_WEEK) + 5) % 7 + 1 },
+        zoneOffsetMs = { TimeZone.getDefault().getOffset(it).toLong() },
     )
 
     private val lock = Any()
@@ -268,9 +284,11 @@ class GreetingCoordinator internal constructor(
             log("A conversation is already under way — no greeting")
             return Attempt.DONE
         }
-        return when (host.greet(opening(), speaker())) {
+        val plan = opening()
+        return when (host.greet(plan.prompt, speaker())) {
             GreetResult.STARTED -> {
                 log("Greeting the driver")
+                remember(plan, greetedNow = true)
                 greeted = true
                 Attempt.DONE
             }
@@ -285,11 +303,69 @@ class GreetingCoordinator internal constructor(
         }
     }
 
-    private suspend fun opening(): String {
+    /** What is to be said, and the lines chosen for it (remembered once it has really been said). */
+    private class Plan(val prompt: String, val composed: GreetingComposer.Composed?)
+
+    private suspend fun opening(): Plan {
         val time = timeOfDay()
+        val part = GreetingPrompt.partOfDay(time.hour)
+        val lines = try {
+            lineLanguage()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            null
+        }
+        if (lines == null) {
+            val outside = readOutsideTemperature()
+            val summary = if (summaryWanted()) readSummary(outside) else null
+            return Plan(GreetingPrompt.build(part, time, outside, languageToGreetIn(), notesInUse(), summary), null)
+        }
+        val nowMs = now()
+        val lastMoving = memory.lastMovingAtMs()
+        val stop = GreetingComposer.classifyStop(nowMs, lastMoving, memory.lastGreetingAtMs(), zoneOffsetMs(nowMs))
+        val stopped = lastMoving?.takeIf { it <= nowMs }?.let { ((nowMs - it) / 60_000L).toInt() }
+        val recent = memory.recentLines(GreetingMemory.GREETING)
+        val about = GreetingComposer.Context(time.hour, dayOfWeek(), stop, stopped, memory.lastRideMinutes())
+        if (stop == GreetingComposer.StopKind.SHORT_STOP) {
+            // Back within minutes: one line of welcome, and the car is not asked for what was said a moment ago.
+            val composed = GreetingComposer.compose(about, recent, random, withRemark = false)
+            log("Greeting after a short stop (${stopped ?: 0} min): line ${composed.opener.id}")
+            return Plan(GreetingPrompt.build(part, time, null, languageToGreetIn(), notesInUse(), null, opener(composed, lines)), composed)
+        }
         val outside = readOutsideTemperature()
         val summary = if (summaryWanted()) readSummary(outside) else null
-        return GreetingPrompt.build(GreetingPrompt.partOfDay(time.hour), time, outside, languageToGreetIn(), notesInUse(), summary)
+        // With the summary, the car's numbers are said there; without it, one reading may be worth a remark.
+        val facts = if (summary == null) StatusFacts.parse(ask(VehicleQuery.CAR_STATUS)) else null
+        val composed = GreetingComposer.compose(
+            about.copy(
+                batteryPercent = facts?.batteryPercent?.let { Math.round(it).toInt() },
+                fuelRangeKm = facts?.fuelRangeKm?.let { Math.round(it).toInt() },
+                outsideCelsius = if (summary == null) outside ?: facts?.outsideCelsius?.let { Math.round(it).toInt() } else null,
+            ),
+            recent,
+            random,
+            withRemark = summary == null,
+        )
+        log("Greeting for $stop, ${GreetingComposer.dayPart(time.hour)}: line ${composed.opener.id}${composed.remark?.let { ", remark ${it.id}" } ?: ""}")
+        return Plan(GreetingPrompt.build(part, time, outside, languageToGreetIn(), notesInUse(), summary, opener(composed, lines)), composed)
+    }
+
+    private fun opener(c: GreetingComposer.Composed, language: LineLanguage) =
+        GreetingPrompt.Opener(c.openerText(language), language.promptName, c.remarkText(language), c.brief)
+
+    /** The lines that were said are not to be said again soon; [greetedNow] also marks today as greeted. */
+    private fun remember(plan: Plan, greetedNow: Boolean) {
+        try {
+            plan.composed?.let { c ->
+                var recent = memory.recentLines(GreetingMemory.GREETING)
+                c.ids.forEach { recent = LinePicker.remember(recent, it) }
+                memory.saveRecentLines(GreetingMemory.GREETING, recent)
+            }
+            if (greetedNow) memory.saveGreetingAt(now())
+        } catch (e: Exception) {
+            log("Could not remember the greeting: $e")
+        }
     }
 
     /** Song PLUS edition: the car's energy and temperatures and where it is, for the welcome summary. Never throws. */
@@ -325,7 +401,14 @@ class GreetingCoordinator internal constructor(
         if (host.busy) return SimulationOutcome.BUSY
         log("Test: playing the greeting now")
         return try {
-            if (host.greet(opening(), speaker()) == GreetResult.STARTED) SimulationOutcome.STARTED else SimulationOutcome.FAILED
+            val plan = opening()
+            if (host.greet(plan.prompt, speaker()) == GreetResult.STARTED) {
+                // The test does not count as today's greeting, but its line is not repeated by the next one.
+                remember(plan, greetedNow = false)
+                SimulationOutcome.STARTED
+            } else {
+                SimulationOutcome.FAILED
+            }
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
