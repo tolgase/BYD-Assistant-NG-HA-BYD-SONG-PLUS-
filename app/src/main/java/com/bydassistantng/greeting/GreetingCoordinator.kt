@@ -348,7 +348,9 @@ class GreetingCoordinator internal constructor(
             withRemark = summary == null,
         )
         log("Greeting for $stop, ${GreetingComposer.dayPart(time.hour)}: line ${composed.opener.id}${composed.remark?.let { ", remark ${it.id}" } ?: ""}")
-        return Plan(GreetingPrompt.build(part, time, outside, languageToGreetIn(), notesInUse(), summary, opener(composed, lines)), composed)
+        // Song PLUS 1.7.10: an open window or sunroof is worth a word (read only; nothing is closed).
+        val prompt = GreetingPrompt.build(part, time, outside, languageToGreetIn(), notesInUse(), summary, opener(composed, lines), openings = facts?.openings)
+        return Plan(prompt, composed)
     }
 
     private fun opener(c: GreetingComposer.Composed, language: LineLanguage) =
@@ -389,6 +391,7 @@ class GreetingCoordinator internal constructor(
             outsideCelsius = outside ?: facts.outsideCelsius?.let { Math.round(it).toInt() },
             place = where,
             passengers = facts.passengers,
+            openings = facts.openings,
         )
     }
 

@@ -62,6 +62,7 @@ import com.bydassistantng.vehicle.ShellHelperVehicleController
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -109,6 +110,11 @@ private const val RESPONSE_TIMEOUT_MS = 12_000L
 // After a reply has finished playing, a beat before the "go ahead" chime, so it doesn't land on top of
 // the tail of the assistant's own voice.
 private const val REOPEN_DELAY_MS = 500L
+
+// Song PLUS 1.7.10 (cut-off fix): ending a conversation flushes the speakers, so it waits this much longer than the
+// playback position says. What the app can measure stops at the mixer; the car's amplifier path (stream 17, the
+// headrest) adds its own delay after it, and the last word of a goodbye or of the greeting was being flushed in there.
+private const val END_TAIL_MS = 400L
 
 // Song PLUS edition: a Wi-Fi dongle in a moving car drops for a second or two and comes straight back. A session
 // that broke mid-conversation is retried for this long, waiting between attempts, before the driver is finally told
@@ -311,6 +317,13 @@ class LiveConversationController @Inject constructor(
 
     // Song PLUS 1.7.8: whether the server has said anything at all in this conversation (see [armResponseWatchdog]).
     private var serverAnsweredInConversation = false
+
+    // Song PLUS 1.7.10 (cut-off fix): when the link dropped in the middle of a spoken answer, the message that asks the
+    // model on the new session to finish it; null when there is nothing to finish. Taken by [resumeAfterReply].
+    private var pendingContinuation: String? = null
+
+    // Only one "please finish" per answer: a link that drops again during the continuation ends it as before.
+    private var continuedThisTurn = false
 
     @Volatile private var gate = Gate.BLOCKED
 
@@ -856,7 +869,10 @@ class LiveConversationController @Inject constructor(
         )
         if (!ready) return false
         eventJob?.cancel()
-        eventJob = scope.launch {
+        // Song PLUS 1.7.10: UNDISPATCHED, so the collector is subscribed before this returns. Launched normally, it
+        // subscribed a moment later, and anything the server sent in between (the first chunk of a greeting or of a
+        // continuation sent right after this) went to no subscriber and was lost.
+        eventJob = scope.launch(start = CoroutineStart.UNDISPATCHED) {
             liveClient.eventFlow.collect { event ->
                 // One bad event must not kill the process: an uncaught exception in here used to crash the app.
                 try {
@@ -875,6 +891,8 @@ class LiveConversationController @Inject constructor(
      * "go ahead" tone, and the timers that stop a silent or endless utterance. */
     private fun openGate() {
         endpointer = newEndpointer()
+        continuedThisTurn = false
+        pendingContinuation = null
         awaitingSpokenReply = false
         replyAudioStarted = false
         turnCompleted = false
@@ -915,6 +933,29 @@ class LiveConversationController @Inject constructor(
         AppLogger.log(TAG, "Opening the conversation: the assistant speaks first")
         liveClient.sendText(text)
         scope.launch { onStatus?.invoke(TurnStatus.Thinking) }
+        armResponseWatchdog(firstWait = true)
+    }
+
+    /**
+     * Song PLUS 1.7.10 (cut-off fix): the link dropped while the assistant was answering, and a new session is open. The
+     * model is asked to finish the answer from where the driver stopped hearing it, instead of the mic simply reopening
+     * on half an answer. The mic stays closed, as for any reply; whether this was the greeting is left as it was.
+     */
+    private fun beginContinuation(text: String) {
+        endpointer = newEndpointer()
+        awaitingSpokenReply = false
+        replyAudioStarted = false
+        turnCompleted = false
+        discardReply = false
+        chunksThisTurn = 0
+        endDip()
+        responseTimeoutMs = RESPONSE_TIMEOUT_MS
+        holdJob?.cancel()
+        utteranceHold.discard()
+        synchronized(preRoll) { preRoll.clear() }
+        gate = Gate.BLOCKED
+        AppLogger.log(TAG, "Asking the model to finish the answer the dropped link cut off")
+        liveClient.sendText(text)
         armResponseWatchdog(firstWait = true)
     }
 
@@ -1289,7 +1330,9 @@ class LiveConversationController @Inject constructor(
             delay(timeout)
             AppLogger.log(TAG, "No server response ${timeout}ms after the user finished — giving up on this turn (sent $chunksThisTurn audio chunks; ${liveClient.serverMessageCount} server messages on this session)")
             when {
-                endAfterReply -> endConversation()
+                // Song PLUS 1.7.10: not straight away — endConversation() flushes the speakers, and the goodbye may
+                // still be playing. resumeAfterReply waits until it has been heard, then ends (endAfterReply).
+                endAfterReply -> resumeAfterReply()
                 conversationActive && ++unansweredTurns < MAX_UNANSWERED_TURNS -> resumeAfterReply(reopenQuickly = true)
                 // Song PLUS 1.7.6: the session is open and the server keeps saying nothing (seen on the car: every turn of
                 // five conversations). Ending with the ordinary "done" tone told the driver nothing; say what happened.
@@ -1352,13 +1395,17 @@ class LiveConversationController @Inject constructor(
             // Nothing of the reply is in the cabin after an announcement made outside, so there is no tail to keep the
             // listening tone off; with the headrest as the speaker that tone waits for the exterior switch anyway.
             val announcedOutside = player.speakingOutside && player.voiceChannel.enabled && player.voiceChannel.speaker == VoiceSpeaker.HEADREST
-            delay(player.remainingPlaybackMs() + if (reopenQuickly || announcedOutside) 0 else REOPEN_DELAY_MS)
+            awaitReplyHeard(if (reopenQuickly || announcedOutside) 0 else REOPEN_DELAY_MS)
             if (!conversationActive) return@launch
             // An announcement made outside the car is over: wait for its tail, then the cabin has the next reply.
             player.endOutside()
             if (!conversationActive) return@launch
 
-            if (endAfterReply) {
+            if (endAfterReply && pendingContinuation == null) {
+                // Song PLUS 1.7.10: endConversation() flushes the track, so give the car's audio path its own delay first.
+                delay(END_TAIL_MS)
+                awaitReplyHeard(0)
+                if (!conversationActive) return@launch
                 endConversation(quiet = quietEnd)
                 return@launch
             }
@@ -1381,9 +1428,44 @@ class LiveConversationController @Inject constructor(
                 fail(AppLanguage.string(context, R.string.err_mic_reopen))
                 return@launch
             }
+            // Song PLUS 1.7.10: the link dropped mid-answer: have the rest of it said before the driver's turn.
+            val continuation = pendingContinuation
+            if (continuation != null) {
+                pendingContinuation = null
+                beginContinuation(continuation)
+                return@launch
+            }
             openGate()
             onStatus?.invoke(TurnStatus.Listening)
         }
+    }
+
+    /**
+     * Song PLUS 1.7.10: waits until what has been written to the speakers has been played, plus [extraMs]. The player's
+     * remaining time can grow while waiting (a chunk still being written when the wait began), so it is looked at again
+     * until it reads zero — at most a few seconds more, so a stuck track cannot hold the conversation.
+     */
+    private suspend fun awaitReplyHeard(extraMs: Long) {
+        delay(player.remainingPlaybackMs() + extraMs)
+        var rounds = 0
+        while (conversationActive && rounds++ < 20) {
+            val left = player.remainingPlaybackMs()
+            if (left <= 0L) break
+            delay(left + 50)
+        }
+    }
+
+    /**
+     * Song PLUS 1.7.10: called when the session broke. If that happened while the assistant was in the middle of saying
+     * an answer, remember to ask the new session to finish it (once per answer). Nothing is asked when no audio of the
+     * answer had arrived yet (a function call may be in progress, and it must never be run twice).
+     */
+    private fun noteCutOffAnswer() {
+        val midAnswer = replyAudioStarted && !turnCompleted && !discardReply && !continuedThisTurn
+        if (!midAnswer) return
+        continuedThisTurn = true
+        pendingContinuation = ReplyContinuation.prompt(heard = transcript.toString(), asked = pendingUser.toString())
+        AppLogger.log(TAG, "The link dropped in the middle of an answer (${transcript.length} characters heard) — it will be finished on the new session")
     }
 
     /** Ends the conversation because something broke. The status is reported from a fresh coroutine:
@@ -1599,6 +1681,7 @@ class LiveConversationController @Inject constructor(
                     recovery.allow(event.kind, networkUsable = true, SystemClock.elapsedRealtime())
                 if (recoverable) {
                     AppLogger.log(TAG, "Recovering the conversation on a new session (attempt ${recovery.spent})")
+                    noteCutOffAnswer()
                     listenCapJob?.cancel()
                     gate = Gate.BLOCKED
                     resumeAfterReply(reopenQuickly = true)
@@ -1614,6 +1697,7 @@ class LiveConversationController @Inject constructor(
                 if (conversationActive) {
                     // The server closed the session (they time out). Listening again re-opens it.
                     AppLogger.log(TAG, "Session closed by the server — the conversation continues on a new one")
+                    noteCutOffAnswer()
                     listenCapJob?.cancel()
                     gate = Gate.BLOCKED
                     resumeAfterReply(reopenQuickly = true)

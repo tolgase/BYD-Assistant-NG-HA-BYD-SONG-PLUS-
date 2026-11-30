@@ -5,6 +5,7 @@ import android.util.Base64
 import com.bydassistantng.util.AppLogger
 import com.bydassistantng.util.NetworkDebug
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -103,8 +104,29 @@ class GeminiLiveClient @Inject constructor() {
     val serverMessageCount: Int get() = serverMessages.get()
 
     private var webSocket: WebSocket? = null
-    private val events = MutableSharedFlow<LiveEvent>(extraBufferCapacity = 64)
+
+    // Song PLUS 1.7.10 (cut-off fix): the buffer between the socket and the conversation is unbounded.
+    //
+    // It used to hold 64 events, and every event was handed over with tryEmit(), which does not wait: it returns false
+    // and the event is simply lost when the buffer is full. The conversation handles events one at a time, and an audio
+    // event is handled by AudioTrack.write(), which blocks until the speakers have room — that is, at the speed the reply
+    // is spoken. Gemini sends a reply several times faster than real time, so on any answer longer than a few seconds the
+    // 64 slots filled up and the rest of the reply was thrown away without a trace: the answer stopped in the middle,
+    // and sometimes the turn-complete (or a Failed/Closed) was lost with it. A whole reply is a few hundred kilobytes of
+    // base64, so keeping all of it until it has been played costs nothing worth worrying about on the head unit.
+    private val events = MutableSharedFlow<LiveEvent>(extraBufferCapacity = Channel.UNLIMITED)
     val eventFlow: SharedFlow<LiveEvent> = events.asSharedFlow()
+
+    // How many events could not be handed over on this session (should stay 0 now; logged so it can never be silent again).
+    private val droppedEvents = AtomicInteger(0)
+
+    /** Hands [event] to the conversation; with the unbounded buffer this only fails when nobody is listening. */
+    private fun emit(event: LiveEvent) {
+        if (!events.tryEmit(event) && events.subscriptionCount.value > 0) {
+            val n = droppedEvents.incrementAndGet()
+            if (n == 1 || n % 50 == 0) AppLogger.log(TAG, "Could not hand over a server event ($n so far on this session): ${event::class.simpleName}")
+        }
+    }
 
     // Bumped on every connect and every close. A closed socket's onClosed/onFailure fires
     // asynchronously — possibly after a brand-new session has already subscribed to [events] — and
@@ -159,6 +181,7 @@ class GeminiLiveClient @Inject constructor() {
         lastSetupFailure = null
         lastSetupTimedOut = false
         serverMessages.set(0)
+        droppedEvents.set(0)
         unreadFieldsLogged.clear()
         val ready = CompletableDeferred<Boolean>()
         val myGeneration = generation.incrementAndGet()
@@ -218,7 +241,7 @@ class GeminiLiveClient @Inject constructor() {
                 if (!ready.isCompleted) lastSetupFailure = kind
                 isOpen = false
                 ready.complete(false)
-                events.tryEmit(LiveEvent.Failed(t.message ?: "WebSocket failure", kind))
+                emit(LiveEvent.Failed(t.message ?: "WebSocket failure", kind))
             }
 
             override fun onClosing(ws: WebSocket, code: Int, reason: String) {
@@ -233,7 +256,7 @@ class GeminiLiveClient @Inject constructor() {
                 if (!ready.isCompleted && code != 1000) lastSetupFailure = ConnectionFailures.classifyClose(code, reason)
                 isOpen = false
                 ready.complete(false)
-                events.tryEmit(LiveEvent.Closed)
+                emit(LiveEvent.Closed)
             }
         })
 
@@ -297,18 +320,18 @@ class GeminiLiveClient @Inject constructor() {
 
         message.serverContent?.let { content ->
             content.modelTurn?.parts?.forEach { part ->
-                part.inlineData?.let { events.tryEmit(LiveEvent.Audio(it.data)) }
+                part.inlineData?.let { emit(LiveEvent.Audio(it.data)) }
             }
-            content.inputTranscription?.text?.let { events.tryEmit(LiveEvent.InputTranscript(it)) }
-            content.outputTranscription?.text?.let { events.tryEmit(LiveEvent.OutputTranscript(it)) }
-            if (content.interrupted == true) events.tryEmit(LiveEvent.Interrupted)
-            if (content.turnComplete == true) events.tryEmit(LiveEvent.TurnComplete)
+            content.inputTranscription?.text?.let { emit(LiveEvent.InputTranscript(it)) }
+            content.outputTranscription?.text?.let { emit(LiveEvent.OutputTranscript(it)) }
+            if (content.interrupted == true) emit(LiveEvent.Interrupted)
+            if (content.turnComplete == true) emit(LiveEvent.TurnComplete)
         }
 
-        message.toolCall?.let { events.tryEmit(LiveEvent.ToolCall(it.functionCalls)) }
+        message.toolCall?.let { emit(LiveEvent.ToolCall(it.functionCalls)) }
         message.goAway?.let {
             AppLogger.log(TAG, "GoAway received: timeLeft=${it.timeLeft}")
-            events.tryEmit(LiveEvent.GoAway(it.timeLeft))
+            emit(LiveEvent.GoAway(it.timeLeft))
         }
         // Kept only while the server says this point can be resumed from: a handle taken mid-generation is refused.
         message.sessionResumptionUpdate?.let { update ->

@@ -113,7 +113,8 @@ class DynamicGreetingCoordinatorTest {
         val rig = Rig(FakeCar("""{"battery_percent": 96.4, "fuel_range_km": 640, "speed_kmh": 0}"""))
         val prompt = rig.wake()
         assertTrue(prompt, lineIn(prompt, GreetingLines.MORNING) != null)
-        assertTrue(prompt, prompt.contains("08:05"))
+        // 1.7.10: the clock is not read out.
+        assertFalse(prompt, prompt.contains("08:05"))
         // The battery as the car gave it, rounded, in one of the two lines for a full battery.
         assertTrue(prompt, GreetingLines.remarks(GreetingComposer.RemarkKind.BATTERY_FULL).any { prompt.contains("«${it.text(LineLanguage.ENGLISH, 96)}»") })
         assertEquals(rig.clock, rig.memory.greeted)
@@ -126,8 +127,8 @@ class DynamicGreetingCoordinatorTest {
         val prompt = rig.wake()
         assertTrue(prompt, lineIn(prompt, GreetingLines.MORNING) != null)
         assertFalse(prompt, prompt.contains("percent") || prompt.contains("degrees") || prompt.contains("remark"))
-        // The only numbers in it are the time.
-        assertEquals(prompt, listOf("08", "05", "24"), Regex("[0-9]+").findAll(prompt).map { it.value }.toList())
+        // 1.7.10: no numbers at all (not even the time).
+        assertEquals(prompt, emptyList<String>(), Regex("[0-9]+").findAll(prompt).map { it.value }.toList())
     }
 
     @Test
@@ -158,7 +159,9 @@ class DynamicGreetingCoordinatorTest {
         val rig = Rig(car, summary = true, language = LineLanguage.TUNISIAN)
         val prompt = rig.wake()
         assertTrue(prompt, lineIn(prompt, GreetingLines.MORNING, LineLanguage.TUNISIAN) != null)
-        assertTrue(prompt, prompt.contains("the battery is at 80 percent"))
+        // 1.7.10: an ordinary battery is not read out; only what needs attention is.
+        assertFalse(prompt, prompt.contains("80 percent"))
+        assertTrue(prompt, prompt.contains("All is well with the car"))
         assertTrue(prompt, prompt.contains("written in Tunisian Arabic (Derja)"))
         // The summary reads the car once; no second reading for a remark.
         assertEquals(1, car.statusReads)
@@ -191,7 +194,7 @@ class DynamicGreetingCoordinatorTest {
         rig.memory.greeted = rig.clock - 3 * hour
         val prompt = rig.wake()
         assertTrue(prompt, lineIn(prompt, GreetingLines.LONG_STOP + GreetingLines.MORNING) != null)
-        assertTrue(prompt, prompt.contains("08:05"))
+        assertFalse(prompt, prompt.contains("08:05"))
     }
 
     @Test
@@ -200,5 +203,13 @@ class DynamicGreetingCoordinatorTest {
         val prompt = rig.wake()
         assertTrue(prompt, prompt.contains("a good morning") && prompt.contains("24 degrees Celsius outside"))
         assertFalse(prompt, prompt.contains("«"))
+    }
+
+    @Test
+    fun anOpenWindowIsMentionedInTheEverydayGreeting() {
+        val rig = Rig(FakeCar("""{"battery_percent": 55, "windows_open_percent": {"driver": 60, "passenger": 0}}""", celsius = null))
+        val prompt = rig.wake()
+        assertTrue(prompt, prompt.contains("the driver's window is open"))
+        assertTrue(prompt, prompt.contains("do not close anything"))
     }
 }

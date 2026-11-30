@@ -16,11 +16,17 @@ data class StatusFacts(
     val odometerKm: Double? = null,
     /** Where passengers sit ("front passenger", "rear left"…); empty when every reported seat is empty; null when unknown. */
     val passengers: List<String>? = null,
+    /**
+     * Song PLUS 1.7.10: what is open to the outside, by a name to say aloud ("driver's window", "sunroof"); empty when
+     * everything the car reported is shut; null when it reported none of them. Read only, for the greeting.
+     */
+    val openings: List<String>? = null,
 ) {
     /** Whether the car said anything at all this time. */
     val hasAny: Boolean
         get() = batteryPercent != null || electricRangeKm != null || fuelRangeKm != null || insideCelsius != null ||
-            outsideCelsius != null || speedKmh != null || acOn != null || odometerKm != null || passengers != null
+            outsideCelsius != null || speedKmh != null || acOn != null || odometerKm != null || passengers != null ||
+            openings != null
 
     companion object {
         private const val NUMBER = """(-?\d+(?:\.\d+)?(?:[eE][-+]?\d+)?)"""
@@ -40,7 +46,30 @@ data class StatusFacts(
                 acOn = Regex("\"on\"\\s*:\\s*(true|false)").find(json)?.groupValues?.get(1)?.toBoolean(),
                 odometerKm = odometer(json),
                 passengers = passengers(json),
+                openings = openings(json),
             )
+        }
+
+        /** A window or roof open by less than this (percent) is treated as shut: a margin so a reading of 1 or 2 is not "open" (not a measured value). */
+        const val OPEN_PERCENT = 5
+
+        private val WINDOW_NAMES = mapOf(
+            "driver" to "driver's window",
+            "passenger" to "front passenger window",
+            "rear_left" to "rear left window",
+            "rear_right" to "rear right window",
+        )
+
+        /** The open windows and the sunroof (see [CarStatus]), or null when the car reported none of them. */
+        fun openings(json: String): List<String>? {
+            val windows = Regex("\"windows_open_percent\"\\s*:\\s*\\{([^}]*)\\}").find(json)?.groupValues?.get(1)
+            val read = windows?.let { w ->
+                Regex("\"([a-z_]+)\"\\s*:\\s*" + NUMBER).findAll(w).mapNotNull { m -> m.groupValues[2].toDoubleOrNull()?.let { m.groupValues[1] to it } }.toList()
+            }.orEmpty()
+            val roof = Regex("\"sunroof_open_percent\"\\s*:\\s*" + NUMBER).find(json)?.groupValues?.get(1)?.toDoubleOrNull()
+            if (read.isEmpty() && roof == null) return null
+            return read.filter { it.second >= OPEN_PERCENT }.map { WINDOW_NAMES[it.first] ?: "${it.first.replace('_', ' ')} window" } +
+                listOfNotNull(roof?.takeIf { it >= OPEN_PERCENT }?.let { "sunroof" })
         }
 
         private val SEAT_NAMES = mapOf(

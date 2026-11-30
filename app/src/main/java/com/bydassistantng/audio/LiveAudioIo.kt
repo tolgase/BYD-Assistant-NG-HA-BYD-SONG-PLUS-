@@ -373,8 +373,30 @@ class LivePcmPlayer @Inject constructor(
         }
     }
 
-    /** How much of the queued reply is still to be heard (0 once it's finished or flushed). */
-    fun remainingPlaybackMs(): Long = (playbackEndsAtMs - SystemClock.elapsedRealtime()).coerceAtLeast(0)
+    // Song PLUS 1.7.10: frames written to the current track, to compare with its playback position. Guarded by [trackLock].
+    private var framesWrittenToTrack = 0L
+
+    /**
+     * How much of the queued reply is still to be heard (0 once it's finished or flushed).
+     *
+     * Song PLUS 1.7.10 (cut-off fix): the larger of two readings. The clock estimate counts each chunk from the moment its
+     * write returned, as if it started playing at once; on the car the voice stream starts later than that (the track
+     * starting, the car switching its amplifier to the voice channel), so the estimate ran out while the last words were
+     * still to come, and whatever flushed the track then (the end of a greeting, a goodbye) cut them. The track's own
+     * playback position does not have that error.
+     */
+    fun remainingPlaybackMs(): Long {
+        val estimate = (playbackEndsAtMs - SystemClock.elapsedRealtime()).coerceAtLeast(0)
+        val (track, written) = synchronized(trackLock) { audioTrack to framesWrittenToTrack }
+        if (track == null || written <= 0L) return estimate
+        val played = try {
+            track.playbackHeadPosition.toLong() and 0xFFFFFFFFL // an unsigned 32-bit frame count
+        } catch (_: IllegalStateException) {
+            return estimate // released under us
+        }
+        val queuedMs = ((written - played).coerceAtLeast(0) * 1000L) / OUTPUT_SAMPLE_RATE
+        return maxOf(estimate, queuedMs)
+    }
 
     /** Writes one chunk of 24kHz mono 16-bit PCM for playback, starting the track lazily on first
      * call. `AudioTrack.write()` blocks briefly if its internal buffer is full — call this off the
@@ -389,7 +411,10 @@ class LivePcmPlayer @Inject constructor(
         }
         val track = synchronized(trackLock) {
             if (receivedInEpoch != epoch.get()) return // cut off while this chunk was in flight
-            audioTrack ?: createTrack().also { audioTrack = it }
+            audioTrack ?: createTrack().also {
+                audioTrack = it
+                framesWrittenToTrack = 0L
+            }
         }
         val written = try {
             track.write(pcm, 0, pcm.size)
@@ -402,6 +427,7 @@ class LivePcmPlayer @Inject constructor(
         val now = SystemClock.elapsedRealtime()
         synchronized(trackLock) {
             if (audioTrack !== track) return // flushed while writing: not going to be heard
+            framesWrittenToTrack += written / 2 // 16-bit mono: two bytes a frame
             val start = maxOf(playbackEndsAtMs, now)
             val end = start + pcm.size / 48
             playbackEndsAtMs = end

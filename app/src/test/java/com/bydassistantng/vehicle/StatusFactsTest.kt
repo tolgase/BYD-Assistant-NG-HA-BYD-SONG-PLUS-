@@ -54,4 +54,12 @@ class StatusFactsTest {
         assertEquals(900.0, StatusFacts.odometer("""{"trip_computer":{"total_odometer":900}}""")!!, 0.001)
         assertNull(StatusFacts.odometer("""{"trip_computer":{"ev_mileage":4100}}"""))
     }
+
+    @Test
+    fun openWindowsAndTheSunroofAreNamedAndASmallReadingCountsAsShut() {
+        val f = StatusFacts.parse("""{"windows_open_percent":{"driver":40,"passenger":2,"rear_left":0,"rear_right":100},"sunroof_open_percent":30}""")
+        assertEquals(listOf("driver's window", "rear right window", "sunroof"), f.openings)
+        assertEquals(emptyList<String>(), StatusFacts.parse(status).openings)
+        assertNull(StatusFacts.parse("""{"battery_percent":50}""").openings)
+    }
 }

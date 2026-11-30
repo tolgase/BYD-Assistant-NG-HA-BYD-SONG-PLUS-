@@ -19,13 +19,12 @@ class WelcomeSummaryTest {
     fun aHotCabinIsOfferedCoolingAsAQuestion() {
         val text = welcome(full)
         assertTrue(text.contains("good afternoon"))
-        assertTrue(text.contains("14:05"))
-        assertTrue(text.contains("76 percent"))
-        assertTrue(text.contains("98 km of electric range"))
-        assertTrue(text.contains("540 km on fuel"))
-        assertTrue(text.contains("638 km in all"))
-        assertTrue(text.contains("34 degrees Celsius inside"))
-        assertTrue(text.contains("29 outside"))
+        // 1.7.10: no clock, and none of the ordinary readings: only what needs attention.
+        assertFalse(text.contains("14:05"))
+        assertFalse(text.contains("76"))
+        assertFalse(text.contains("540"))
+        assertFalse(text.contains("638"))
+        assertTrue(text.contains("hot in the cabin (34 degrees Celsius)"))
         assertTrue(text.contains("weather where the car is (Monastir, Tunisia)"))
         assertTrue(text.contains("yes/no question: whether to cool the cabin down now"))
         assertTrue(text.contains("run the cool_down scene"))
@@ -54,7 +53,9 @@ class WelcomeSummaryTest {
     fun lowEnergyIsSaidPlainly() {
         val low = GreetingPrompt.lowOn(full.copy(batteryPercent = 15, fuelRangeKm = 60))
         assertEquals(2, low.size)
-        assertTrue(welcome(full.copy(electricRangeKm = 20)).contains("the battery is low"))
+        assertTrue(welcome(full.copy(electricRangeKm = 20)).contains("only about 20 km of electric range is left"))
+        assertTrue(welcome(full.copy(batteryPercent = 15)).contains("the battery is low (15 percent)"))
+        assertTrue(welcome(full.copy(fuelRangeKm = 60)).contains("the fuel is low (about 60 km left)"))
         assertTrue(GreetingPrompt.lowOn(full).isEmpty())
     }
 
@@ -69,17 +70,22 @@ class WelcomeSummaryTest {
 
     @Test
     fun theOutsideReadingComesFromTheClusterWhenTheStatusHasNone() {
-        val text = GreetingPrompt.build(
+        // Only an extreme outside reading is worth saying when there is no weather to give.
+        val mild = GreetingPrompt.build(
             GreetingPrompt.PartOfDay.MORNING, GreetingPrompt.TimeOfDay(8, 0), 17, null, false, GreetingPrompt.Summary(insideCelsius = 20),
         )
-        assertTrue(text.contains("17 outside"))
+        assertFalse(mild.contains("17"))
+        val hot = GreetingPrompt.build(
+            GreetingPrompt.PartOfDay.MORNING, GreetingPrompt.TimeOfDay(8, 0), 36, null, false, GreetingPrompt.Summary(insideCelsius = 20),
+        )
+        assertTrue(hot.contains("36 degrees Celsius outside"))
     }
 
     @Test
     fun passengersAreWelcomedToo() {
         val text = welcome(full.copy(passengers = listOf("front passenger seat", "rear left")))
         assertTrue(text.contains("are 2 passengers too (front passenger seat, rear left)"))
-        assertTrue(text.contains("welcome them warmly as well"))
+        assertTrue(text.contains("include them warmly in the welcome"))
         assertFalse(welcome(full.copy(passengers = emptyList())).contains("passenger"))
         assertFalse(welcome(full).contains("passenger"))
     }
@@ -90,5 +96,31 @@ class WelcomeSummaryTest {
         assertTrue(classic.contains("do not ask them anything"))
         assertFalse(classic.contains("summary"))
         assertTrue(welcome(full, language = "Arabic").contains("Speak in Arabic."))
+    }
+
+    @Test
+    fun whenAllIsWellNothingAboutTheCarIsReadOut() {
+        val text = welcome(full.copy(insideCelsius = 22))
+        assertTrue(text.contains("All is well with the car"))
+        assertFalse(Regex("\\b(76|98|540|22)\\b").containsMatchIn(text))
+        assertTrue(text.contains("end with a short warm wish"))
+    }
+
+    @Test
+    fun anOpenWindowIsMentionedButNeverClosed() {
+        val text = welcome(full.copy(insideCelsius = 22, openings = listOf("driver's window", "sunroof")))
+        assertTrue(text.contains("the driver's window and sunroof are open"))
+        assertTrue(text.contains("close nothing"))
+        assertTrue(GreetingPrompt.attention(full.copy(insideCelsius = 22, openings = emptyList())).isEmpty())
+    }
+
+    @Test
+    fun atMostOneOfferAndANaturalDelivery() {
+        val text = welcome(full)
+        assertEquals(1, Regex("yes/no question").findAll(text).count())
+        assertTrue(text.contains("That is the only question and the only offer"))
+        assertTrue(text.contains("relaxed, natural pace"))
+        assertTrue(text.contains("driver's name"))
+        assertTrue(text.contains("Do not say the time"))
     }
 }

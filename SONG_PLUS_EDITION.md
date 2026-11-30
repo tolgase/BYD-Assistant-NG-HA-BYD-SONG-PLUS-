@@ -121,3 +121,23 @@ Built on 1.7.8 on the branch `dynamic-greetings`. Simulated in unit tests only; 
   read as before, once every thirty seconds, so a single hard push on a pedal is not seen — only speed over time.
 - What is remembered for this (when the car last moved, when the driver was last greeted, which lines were said) stays
   in the app's own settings on the head unit.
+
+## 1.7.10 (not released): answers are heard to the end, and a friendlier greeting
+Built on 1.7.9 (branch `dynamic-greetings`) on the branch `voice-fix-cutoff-greeting`. Unit-tested only; not yet heard on the car.
+- **Long answers no longer stop in the middle.** The socket handed the conversation its events through a buffer of 64
+  that dropped, without a trace, whatever did not fit. Audio is handed to the speakers at the speed it is spoken and
+  Gemini sends it several times faster, so any answer longer than a few seconds overflowed it: the rest of the answer
+  (and sometimes its "turn complete") was thrown away. The buffer is now unbounded, and a dropped event is logged.
+- **The listener is in place before the server can speak**, so the first words of a greeting are not lost.
+- **The end of a reply is judged by the speakers, not by a clock.** The time left is the larger of the old estimate and
+  the track's own playback position, and ending a conversation (after the greeting, a goodbye, "play music") waits a
+  further 0.4 s for the car's own audio path before the track is flushed. The last word was being cut there.
+- **A link that drops in the middle of an answer finishes the answer** on the new (resumed) session, from where the driver
+  stopped hearing it, once per answer, instead of going straight back to listening. It is told not to run any command
+  again, and nothing is asked when no audio had arrived yet (a function call might be in progress).
+- **The greeting sounds like a person, not a dashboard.** No clock time. The welcome summary no longer reads out the
+  battery, both ranges, their total and both temperatures: it says only what needs attention (low battery, low electric
+  range, low fuel, an open window or the sunroof, a hot or cold cabin), today's weather in a few words, and at most one
+  offer. The driver's name (Settings → Assistant → Names, or a remembered note) is used once when it is known. The model
+  is asked for a relaxed pace with small pauses between sentences. An open window is only mentioned: nothing is closed.
+- Version 1.7.10 (10710999).
