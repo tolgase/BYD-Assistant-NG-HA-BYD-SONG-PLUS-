@@ -63,6 +63,8 @@ internal fun AssistantPane(viewModel: SettingsViewModel) {
     val webSearchEnabled by viewModel.webSearchEnabled.collectAsState()
     val greetingEnabled by viewModel.greetingEnabled.collectAsState()
     val welcomeSummary by viewModel.welcomeSummary.collectAsState()
+    val phraseCacheEnabled by viewModel.phraseCacheEnabled.collectAsState()
+    val phraseCacheStats by viewModel.phraseCacheStats.collectAsState()
     val driveCoach by viewModel.driveCoach.collectAsState()
     val driveTips by viewModel.driveTips.collectAsState()
     val calmCoach by viewModel.calmCoach.collectAsState()
@@ -313,6 +315,31 @@ internal fun AssistantPane(viewModel: SettingsViewModel) {
                         trailing = { SettingButton(label = stringResource(R.string.greeting_test_button), onClick = play) },
                     )
                 }
+            }
+            // Song PLUS 1.7.11: the assistant's own voice for short phrases, kept for when there is no internet.
+            row {
+                SwitchSetting(
+                    title = stringResource(R.string.phrase_cache_title),
+                    subtitle = stringResource(R.string.phrase_cache_desc),
+                    checked = phraseCacheEnabled,
+                    onCheckedChange = { viewModel.setPhraseCacheEnabled(it) },
+                )
+            }
+            row {
+                androidx.compose.runtime.LaunchedEffect(Unit) { viewModel.refreshPhraseCacheStats() }
+                val clear = {
+                    viewModel.clearPhraseCache { Toast.makeText(context, R.string.phrase_cache_cleared, Toast.LENGTH_SHORT).show() }
+                }
+                SettingRow(
+                    title = stringResource(R.string.phrase_cache_clear_title),
+                    subtitle = stringResource(
+                        R.string.phrase_cache_clear_desc,
+                        phraseCacheStats.clips,
+                        android.text.format.Formatter.formatShortFileSize(context, phraseCacheStats.bytes),
+                    ),
+                    onClick = clear,
+                    trailing = { SettingButton(label = stringResource(R.string.phrase_cache_clear_button), onClick = clear) },
+                )
             }
         }
         // Song PLUS edition: the drive coach ("how did I drive the last 15 minutes?").

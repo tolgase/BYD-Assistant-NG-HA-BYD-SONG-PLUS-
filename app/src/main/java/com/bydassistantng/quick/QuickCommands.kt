@@ -59,7 +59,14 @@ data class QuickState(
 )
 
 /** What an offline command did, for the banner: [ok] when every action was accepted. */
-data class QuickOutcome(val ok: Boolean, val summary: String)
+data class QuickOutcome(
+    val ok: Boolean,
+    val summary: String,
+    /** Song PLUS 1.7.11: every action was not only accepted but read back from the car ("confirmed: …"). */
+    val confirmed: Boolean = false,
+    /** Song PLUS 1.7.11: what was sent (command id to value), for the spoken confirmation. */
+    val actions: List<Pair<String, String>> = emptyList(),
+)
 
 /**
  * Song PLUS edition: car commands without the network, and before Gemini when it is there.
@@ -530,6 +537,8 @@ object QuickCommands {
         val lang = runCatching { AppLanguage.locale(context).language }.getOrDefault("en")
         if (plan.allActions.isNotEmpty()) lastPlan = plan
         var allOk = true
+        var allReadBack = true
+        var sent = 0
         val parts = mutableListOf<String>()
         for ((id, word) in plan.allActions) {
             val command = VehicleCommandRegistry.byId(id) ?: continue
@@ -544,11 +553,13 @@ object QuickCommands {
             }
             val ok = result is VehicleDispatchResult.Success
             if (ok) remember(id, value) else allOk = false
+            sent++
+            if (!(result is VehicleDispatchResult.Success && com.bydassistantng.phrases.OfflineLines.isReadBack(result.note))) allReadBack = false
             AppLogger.log(TAG, "quick $id=$word -> $result")
             if (plan.scene == null) parts += "${if (ok) "✓" else "✗"} ${command.labelFor(lang)}: ${word.replace('_', ' ')}" +
                 (if (ok) "" else reasonOf(result)?.let { " — $it" } ?: "")
         }
         val summary = plan.scene?.let { "${if (allOk) "✓" else "⚠"} ${it.label}" } ?: parts.joinToString("  ")
-        return QuickOutcome(allOk, summary.ifEmpty { "✓" })
+        return QuickOutcome(allOk, summary.ifEmpty { "✓" }, confirmed = allOk && allReadBack && sent > 0, actions = plan.allActions)
     }
 }

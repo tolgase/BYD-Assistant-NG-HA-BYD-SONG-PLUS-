@@ -445,9 +445,16 @@ class LivePcmPlayer @Inject constructor(
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) holdVoiceFocusUntilHeard()
     }
 
+    /**
+     * Song PLUS 1.7.11 (cut-off fix): true from the first sound of a reply until the conversation says its turn is over
+     * (or it is cut off). While it is, a moment of silence in the middle of the reply (the network stalling) is a gap, not
+     * the end: the voice track is kept and nothing is set up afresh (see [ReplyGap]).
+     */
+    @Volatile var replyTurnOpen = false
+
     /** Whether the chunk about to be written starts a reply: there is no track yet, or what was written has been heard. */
     private fun startsNewReply(): Boolean = synchronized(trackLock) {
-        audioTrack == null || SystemClock.elapsedRealtime() - playbackEndsAtMs > NEW_REPLY_GAP_MS
+        ReplyGap.startsNewReply(audioTrack != null, SystemClock.elapsedRealtime() - playbackEndsAtMs, replyTurnOpen, NEW_REPLY_GAP_MS)
     }
 
     /** Whether music is playing now (see [MusicPlayback]). */
@@ -481,6 +488,7 @@ class LivePcmPlayer @Inject constructor(
     /** The conversation is over: the music comes back. */
     fun endConversationMusic() {
         musicHeldForConversation = false
+        replyTurnOpen = false
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             synchronized(focusLock) {
                 focusJob?.cancel()
@@ -801,7 +809,8 @@ class LivePcmPlayer @Inject constructor(
             focusJob = scope.launch {
                 while (isActive) {
                     delay(remainingPlaybackMs() + VOICE_FOCUS_TAIL_MS)
-                    if (remainingPlaybackMs() == 0L) break
+                    // Song PLUS 1.7.11: a stall in the middle of a reply is not its end (see [replyTurnOpen]).
+                    if (ReplyGap.mayRetireTrack(remainingPlaybackMs(), replyTurnOpen)) break
                 }
                 finishReply(generation)
             }
@@ -840,7 +849,7 @@ class LivePcmPlayer @Inject constructor(
      */
     private fun retireIdleVoiceTrack() {
         synchronized(trackLock) {
-            if (!voiceChannel.enabled || speakingOutside || remainingPlaybackMs() > 0 || audioTrack == null) return
+            if (!voiceChannel.enabled || speakingOutside || !ReplyGap.mayRetireTrack(remainingPlaybackMs(), replyTurnOpen) || audioTrack == null) return
             retireTrackLocked()
         }
     }
@@ -869,6 +878,7 @@ class LivePcmPlayer @Inject constructor(
      * conversation goes on, so the music is not brought back (it is held for the whole conversation, or for a few
      * seconds if not); without it the conversation is over and the music comes back. */
     fun stopAndFlush(keepMusicDown: Boolean = false) {
+        replyTurnOpen = false
         val track = synchronized(trackLock) {
             epoch.incrementAndGet()
             playbackEndsAtMs = 0

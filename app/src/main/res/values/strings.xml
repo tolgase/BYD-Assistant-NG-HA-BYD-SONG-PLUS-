@@ -535,4 +535,12 @@
     <string name="ui_large_text_desc">All text one step bigger, easier to read at a glance from the driver\'s seat</string>
     <string name="home_hint_wheel">Tap the orb or press the voice button on the wheel</string>
     <string name="about_credit">© 2026 Haroun Bayoudh.</string>
+    <!-- Song PLUS 1.7.11 -->
+    <string name="err_phone_call">A phone call is going on — the assistant stays quiet until it ends.</string>
+    <string name="phrase_cache_title">Offline phrases</string>
+    <string name="phrase_cache_desc">Keeps the assistant\'s own voice for short, everyday phrases (hellos, \"done\", \"no internet\") on the car, so the greeting and the confirmation of offline car commands can still be spoken without internet. Only fixed phrases are kept: never anything you or the assistant said in a conversation, and nothing with a name, number or address.</string>
+    <string name="phrase_cache_clear_title">Clear cached phrases</string>
+    <string name="phrase_cache_clear_desc">%1$d phrases kept, %2$s. They are fetched again when the car is on Wi-Fi.</string>
+    <string name="phrase_cache_clear_button">Clear</string>
+    <string name="phrase_cache_cleared">Cached phrases cleared.</string>
 </resources>

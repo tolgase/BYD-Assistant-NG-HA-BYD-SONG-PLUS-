@@ -58,6 +58,7 @@ class SettingsViewModel @Inject constructor(
     private val updateManager: UpdateManager,
     private val headrestRoute: HeadrestRoute,
     private val greeting: GreetingCoordinator,
+    private val offlinePhrases: com.bydassistantng.phrases.OfflinePhrases,
     exteriorSpeaker: Optional<ExteriorSpeaker>,
     driveModes: Optional<DriveModeSwitch>,
 ) : ViewModel() {
@@ -128,6 +129,33 @@ class SettingsViewModel @Inject constructor(
 
     fun setWelcomeSummary(enabled: Boolean) {
         viewModelScope.launch { preferencesRepository.setWelcomeSummary(enabled) }
+    }
+
+    /** Song PLUS 1.7.11: the offline phrase cache (see [com.bydassistantng.phrases.OfflinePhrases]). */
+    val phraseCacheEnabled: StateFlow<Boolean> = preferencesRepository.phraseCacheEnabled
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), true)
+
+    fun setPhraseCacheEnabled(enabled: Boolean) {
+        viewModelScope.launch {
+            preferencesRepository.setPhraseCacheEnabled(enabled)
+            if (enabled) offlinePhrases.prewarmSoon(delayMs = 2_000L)
+        }
+    }
+
+    private val _phraseCacheStats = MutableStateFlow(com.bydassistantng.phrases.PhraseCacheStore.Stats(0, 0))
+    /** How many phrases are kept and how much room they take, as last looked at. */
+    val phraseCacheStats: StateFlow<com.bydassistantng.phrases.PhraseCacheStore.Stats> = _phraseCacheStats.asStateFlow()
+
+    fun refreshPhraseCacheStats() {
+        viewModelScope.launch(kotlinx.coroutines.Dispatchers.IO) { _phraseCacheStats.value = offlinePhrases.stats() }
+    }
+
+    fun clearPhraseCache(onDone: () -> Unit) {
+        viewModelScope.launch(kotlinx.coroutines.Dispatchers.IO) {
+            offlinePhrases.clear()
+            _phraseCacheStats.value = offlinePhrases.stats()
+            kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Main) { onDone() }
+        }
     }
 
     val driveCoach: StateFlow<Boolean> = preferencesRepository.driveCoach

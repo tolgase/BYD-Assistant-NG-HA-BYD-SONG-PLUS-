@@ -31,10 +31,22 @@ data class LiveSetup(
     // drops can be picked up where it was instead of starting over with the earlier turns forgotten. With a handle
     // it asks to resume that session. Absent, the server keeps nothing and a reconnect is a new conversation.
     val sessionResumption: LiveSessionResumption? = null,
+    // Song PLUS 1.7.11 (cut-off fix): without it an audio session is limited to about 15 minutes and its context window
+    // fills up, after which the server ends the session — in the middle of whatever is being said. With a sliding window
+    // the server drops the oldest turns instead, and the session can go on (connections still rotate, see [LiveGoAway]).
+    val contextWindowCompression: LiveContextWindowCompression? = null,
 )
 
 @Serializable
 data class LiveSessionResumption(val handle: String? = null)
+
+/** Song PLUS 1.7.11: the server keeps the most recent turns once the context grows past its trigger. */
+@Serializable
+data class LiveContextWindowCompression(val slidingWindow: LiveSlidingWindow)  // no default: encodeDefaults=false would drop it
+
+/** Empty: the server's own defaults for when to trim and how much to keep. */
+@Serializable
+class LiveSlidingWindow
 
 // No default here deliberately: GeminiLiveClient's encodeDefaults=false setting omits any field
 // equal to its own default, and this is only ever constructed with listOf("AUDIO") — a defaulted

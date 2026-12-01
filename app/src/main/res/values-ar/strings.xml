@@ -533,4 +533,12 @@
     <string name="drive_tips_verb_normal">عادي</string>
     <string name="drive_tips_verb_chatty">ثرثار</string>
     <string name="about_credit">© 2026 Haroun Bayoudh.</string>
+    <!-- Song PLUS 1.7.11 -->
+    <string name="err_phone_call">مكالمة هاتفية جارية — يبقى المساعد صامتاً حتى تنتهي.</string>
+    <string name="phrase_cache_title">عبارات دون إنترنت</string>
+    <string name="phrase_cache_desc">يحتفظ في السيارة بصوت المساعد نفسه لعبارات قصيرة متكرّرة (التحية، «تمّ»، «لا يوجد إنترنت») ليُقال الترحيب وتأكيد أوامر السيارة دون إنترنت. لا يُحفظ إلا عبارات ثابتة: أبداً ما قلتَه أنت أو المساعد في محادثة، ولا أي اسم أو رقم أو عنوان.</string>
+    <string name="phrase_cache_clear_title">مسح العبارات المحفوظة</string>
+    <string name="phrase_cache_clear_desc">%1$d عبارة محفوظة، %2$s. تُجلب من جديد حين تكون السيارة على شبكة Wi-Fi.</string>
+    <string name="phrase_cache_clear_button">مسح</string>
+    <string name="phrase_cache_cleared">تم مسح العبارات المحفوظة.</string>
 </resources>

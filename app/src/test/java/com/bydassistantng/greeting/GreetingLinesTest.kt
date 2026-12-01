@@ -259,16 +259,18 @@ class GreetingLinesTest {
     private val time = GreetingPrompt.TimeOfDay(8, 5)
 
     @Test
-    fun thePlainGreetingOpensWithTheLineThenTheTimeThenTheRemark() {
+    fun thePlainGreetingOpensWithTheLineThenTheRemarkAndNeverTheTime() {
+        // Song PLUS 1.7.10: no clock time in the everyday greeting (it sounded like a dashboard, not a person).
         val opener = GreetingPrompt.Opener("Morning! Fresh day, fresh start — let's go.", "English", remark = "The battery is at 96 percent — we could go a long way on that.")
         val prompt = GreetingPrompt.build(GreetingPrompt.PartOfDay.MORNING, time, 24, null, false, null, opener)
         assertTrue(prompt, prompt.contains("«Morning! Fresh day, fresh start — let's go.»"))
-        assertTrue(prompt, prompt.contains("08:05"))
+        assertFalse(prompt, prompt.contains("08:05"))
+        assertTrue(prompt, prompt.contains("Do not say the time"))
         assertTrue(prompt, prompt.contains("«The battery is at 96 percent"))
-        assertTrue(prompt.indexOf("Fresh day") < prompt.indexOf("08:05") && prompt.indexOf("08:05") < prompt.indexOf("96 percent"))
+        assertTrue(prompt.indexOf("Fresh day") < prompt.indexOf("96 percent"))
         // The remark stands in for the bare temperature.
         assertFalse(prompt, prompt.contains("24 degrees Celsius"))
-        assertTrue(prompt, prompt.contains("do not ask them anything"))
+        assertTrue(prompt, prompt.contains("Do not ask them anything"))
     }
 
     @Test
@@ -294,14 +296,16 @@ class GreetingLinesTest {
     }
 
     @Test
-    fun theWelcomeSummaryOpensWithTheLineAndKeepsItsNumbers() {
+    fun theWelcomeSummaryOpensWithTheLineAndOnlySaysWhatNeedsAttention() {
         val opener = GreetingPrompt.Opener("صباح الخير! فرحت كي شفتك.", "Tunisian Arabic (Derja)")
-        val summary = GreetingPrompt.Summary(batteryPercent = 80, electricRangeKm = 90, fuelRangeKm = 600)
-        val prompt = GreetingPrompt.build(GreetingPrompt.PartOfDay.MORNING, time, 24, null, false, summary, opener)
-        assertTrue(prompt, prompt.contains("«صباح الخير! فرحت كي شفتك.»"))
-        assertTrue(prompt, prompt.contains("the battery is at 80 percent"))
-        assertTrue(prompt, prompt.contains("08:05"))
-        assertFalse(prompt, prompt.contains("a good morning"))
+        val fine = GreetingPrompt.build(GreetingPrompt.PartOfDay.MORNING, time, 24, null, false, GreetingPrompt.Summary(batteryPercent = 80, electricRangeKm = 90, fuelRangeKm = 600), opener)
+        assertTrue(fine, fine.contains("«صباح الخير! فرحت كي شفتك.»"))
+        assertFalse(fine, fine.contains("80 percent"))
+        assertFalse(fine, fine.contains("08:05"))
+        assertFalse(fine, fine.contains("a good morning"))
+        assertTrue(fine, fine.contains("All is well with the car"))
+        val low = GreetingPrompt.build(GreetingPrompt.PartOfDay.MORNING, time, 24, null, false, GreetingPrompt.Summary(batteryPercent = 12, electricRangeKm = 20), opener)
+        assertTrue(low, low.contains("12 percent"))
     }
 
     @Test

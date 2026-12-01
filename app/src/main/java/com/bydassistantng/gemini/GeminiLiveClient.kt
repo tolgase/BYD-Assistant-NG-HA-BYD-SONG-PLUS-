@@ -54,7 +54,8 @@ sealed interface LiveEvent {
     data object TurnComplete : LiveEvent
     data object Interrupted : LiveEvent
     data class Failed(val reason: String, val kind: FailureKind = FailureKind.OTHER) : LiveEvent
-    data object Closed : LiveEvent
+    /** Song PLUS 1.7.11: with the close code and reason, so a close that will happen again is not retried in a loop. */
+    data class Closed(val code: Int = 1000, val reason: String = "") : LiveEvent
 
     /** The server is about to close this session. Song PLUS edition: a cue to move to a new one at the next break. */
     data class GoAway(val timeLeft: String?) : LiveEvent
@@ -207,6 +208,8 @@ class GeminiLiveClient @Inject constructor() {
                         outputAudioTranscription = JsonObject(emptyMap()),
                         // Song PLUS edition: always ask for handles; carry one only when resuming.
                         sessionResumption = LiveSessionResumption(handle = if (resume) resumeHandle else null),
+                        // Song PLUS 1.7.11: a long conversation is no longer ended by the context limit mid-sentence.
+                        contextWindowCompression = LiveContextWindowCompression(LiveSlidingWindow()),
                     ),
                 )
                 val functions = tools?.sumOf { it.functionDeclarations?.size ?: 0 } ?: 0
@@ -256,7 +259,7 @@ class GeminiLiveClient @Inject constructor() {
                 if (!ready.isCompleted && code != 1000) lastSetupFailure = ConnectionFailures.classifyClose(code, reason)
                 isOpen = false
                 ready.complete(false)
-                emit(LiveEvent.Closed)
+                emit(LiveEvent.Closed(code, reason))
             }
         })
 

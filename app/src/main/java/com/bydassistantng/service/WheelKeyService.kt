@@ -93,6 +93,22 @@ class WheelKeyService : AccessibilityService(), GreetingHost {
     // Song PLUS edition: offline instant commands.
     @Inject lateinit var quickRecorder: LivePcmRecorder
     @Inject lateinit var vehicleController: ShellHelperVehicleController
+    // Song PLUS 1.7.11: phone calls, and the offline phrase cache.
+    @Inject lateinit var phoneCalls: com.bydassistantng.audio.PhoneCallMonitor
+    @Inject lateinit var offlinePhrases: com.bydassistantng.phrases.OfflinePhrases
+
+    // Said once per run of the app, the first time car commands are done offline because the internet is gone.
+    @Volatile private var toldOfflineCommands = false
+
+    /** Song PLUS 1.7.11: a call that starts during an offline command or a classic turn lets go of the microphone at once. */
+    private val onPhoneCall: () -> Unit = {
+        handler.post {
+            if (audioRecorder.isRecording) audioRecorder.cancel()
+            quickRecorder.stop()
+            ttsEngine.stop()
+            banner.hide()
+        }
+    }
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
     private val handler = Handler(Looper.getMainLooper())
@@ -115,6 +131,11 @@ class WheelKeyService : AccessibilityService(), GreetingHost {
         scope.launch { preferencesRepository.triggerKeyCode.collect { triggerKeyCode = it } }
         // Load the offline speech model now, so the first command does not wait for it.
         QuickCommands.warmUp(this)
+        // Song PLUS 1.7.11: no tone into a phone call; the offline phrases are fetched only while nothing else goes on.
+        earcons.muted = { phoneCalls.inCall() }
+        offlinePhrases.busy = { busy || offlineTurnActive }
+        offlinePhrases.prewarmSoon()
+        grantPhoneStateOnce()
         // Song PLUS edition: follow the drive for the drive coach (in memory only; skipped during a conversation).
         DriveMonitor.start(
             scope = scope,
@@ -156,6 +177,21 @@ class WheelKeyService : AccessibilityService(), GreetingHost {
     }
 
     private val lineMemory by lazy { LineMemory(this) }
+
+    /**
+     * Song PLUS 1.7.11: lets the app read the phone's call state (it never changes a call), the way it is given its other
+     * permissions on the car: over the car's own ADB link, which is only in use when car control is on. Without it a call
+     * is still seen from the audio mode and the Bluetooth hands-free profile.
+     */
+    private fun grantPhoneStateOnce() {
+        val permission = android.Manifest.permission.READ_PHONE_STATE
+        if (checkSelfPermission(permission) == android.content.pm.PackageManager.PERMISSION_GRANTED) return
+        scope.launch(Dispatchers.IO) {
+            if (!preferencesRepository.vehicleControlEnabled.first()) return@launch
+            runCatching { com.bydassistantng.util.AdbHelper.requestPermission(this@WheelKeyService, permission, timeoutMs = 8_000L) }
+                .onFailure { AppLogger.log(TAG, "Could not grant the phone-state permission: $it") }
+        }
+    }
 
     /**
      * Whether a phone call is ringing or going on, as far as Android says (the audio mode). Read only; if it cannot be
@@ -224,6 +260,11 @@ class WheelKeyService : AccessibilityService(), GreetingHost {
             return@withContext GreetResult.NO
         }
         if (!preferencesRepository.onboardingCompleted.first()) return@withContext GreetResult.NO
+        // Song PLUS 1.7.11: not during a phone call; tried again a little later.
+        if (phoneCalls.inCall()) {
+            AppLogger.log(TAG, "Greeting held back: a phone call is going on")
+            return@withContext GreetResult.LATER
+        }
         banner.show(BannerMode.CONNECTING)
         // Registered as the turn being started, so a press while it connects is ignored as for any other start.
         val start = scope.async { liveConversationController.start(opening, speaker) { status -> handleStatus(status) } }
@@ -232,6 +273,11 @@ class WheelKeyService : AccessibilityService(), GreetingHost {
         banner.hide()
         when (liveConversationController.lastStartFailure) {
             StartFailure.NO_API_KEY, StartFailure.API_KEY_REJECTED -> GreetResult.NO
+            // Song PLUS 1.7.11: no internet — the greeting is said from the offline phrase cache (it only ever speaks).
+            StartFailure.NO_NETWORK -> {
+                val hour = java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY)
+                if (offlinePhrases.speakGreeting(hour, back = false, speaker = speaker)) GreetResult.STARTED else GreetResult.LATER
+            }
             else -> GreetResult.LATER
         }
     }
@@ -275,6 +321,12 @@ class WheelKeyService : AccessibilityService(), GreetingHost {
             return
         }
 
+        // Song PLUS 1.7.11: the assistant never takes the microphone during a phone call — said on screen only, no tone.
+        if (phoneCalls.inCall()) {
+            AppLogger.log(TAG, "Press ignored: a phone call is going on")
+            banner.show(BannerMode.ERROR, detail = text(R.string.err_phone_call), shownMs = 4_000)
+            return
+        }
         // Straight away, so the press is acknowledged before the connection (up to a few seconds) is up.
         banner.show(BannerMode.CONNECTING)
         startJob = scope.launch {
@@ -295,9 +347,20 @@ class WheelKeyService : AccessibilityService(), GreetingHost {
                 return@launch
             }
 
+            // Song PLUS 1.7.11: a call that started while connecting: nothing more, and no tone.
+            if (liveConversationController.lastStartFailure == StartFailure.PHONE_CALL) {
+                banner.show(BannerMode.ERROR, detail = liveConversationController.lastStartMessage, shownMs = 4_000)
+                return@launch
+            }
+
             // Song PLUS edition: no Gemini (no internet, or it could not be reached) — car commands still work offline.
             if (QuickCommands.isReady(this@WheelKeyService) && preferencesRepository.vehicleControlEnabled.first()) {
                 AppLogger.log(TAG, "Live unavailable (${liveConversationController.lastStartFailure}) — offline instant commands")
+                // Song PLUS 1.7.11: the first time in this run, the driver is told why, in the assistant's own voice when cached.
+                if (liveConversationController.lastStartFailure == StartFailure.NO_NETWORK && !toldOfflineCommands) {
+                    toldOfflineCommands = true
+                    offlinePhrases.speakKinds(listOf(com.bydassistantng.phrases.PhraseKind.OFFLINE_COMMANDS))
+                }
                 runOfflineTurn()
                 return@launch
             }
@@ -308,6 +371,8 @@ class WheelKeyService : AccessibilityService(), GreetingHost {
             if (failure != StartFailure.OTHER && failure != StartFailure.NONE) {
                 AppLogger.log(TAG, "Live unavailable ($failure) — telling the user instead of falling back")
                 signalFailure(liveConversationController.lastStartMessage, offline = failure == StartFailure.NO_NETWORK)
+                // Song PLUS 1.7.11: and in words, in the assistant's own voice when the phrase is cached.
+                if (failure == StartFailure.NO_NETWORK) offlinePhrases.speakKinds(listOf(com.bydassistantng.phrases.PhraseKind.NO_INTERNET))
                 return@launch
             }
 
@@ -321,6 +386,14 @@ class WheelKeyService : AccessibilityService(), GreetingHost {
 
             AppLogger.log(TAG, "Live unavailable this turn, falling back to the classic pipeline")
             val file = audioRecorder.start(onMaxDurationReached = { onTriggerPressed() }, onSilenceDetected = { onTriggerPressed() })
+            // Song PLUS 1.7.11: a call that starts while recording stops the recording at once (see [onPhoneCall]).
+            if (file != null) {
+                phoneCalls.watch(onPhoneCall)
+                scope.launch {
+                    while (audioRecorder.isRecording) kotlinx.coroutines.delay(500)
+                    phoneCalls.stop(onPhoneCall)
+                }
+            }
             if (file == null) {
                 signalFailure(text(R.string.err_cant_record))
                 return@launch
@@ -349,10 +422,13 @@ class WheelKeyService : AccessibilityService(), GreetingHost {
     @Volatile private var offlineTurnActive = false
 
     private suspend fun runOfflineTurn() {
+        if (phoneCalls.inCall()) return
         offlineTurnActive = true
+        phoneCalls.watch(onPhoneCall)
         try {
             runOfflineTurnInner()
         } finally {
+            phoneCalls.stop(onPhoneCall)
             offlineTurnActive = false
         }
     }
@@ -390,6 +466,8 @@ class WheelKeyService : AccessibilityService(), GreetingHost {
         val outcome = QuickCommands.execute(this, plan, vehicleController, force = true)
         earcons.play(if (outcome.ok) Earcon.DONE else Earcon.ERROR)
         banner.show(if (outcome.ok) BannerMode.SPEAKING else BannerMode.ERROR, labelOverride = "« $heard »  ${outcome.summary}", shownMs = 6_000)
+        // Song PLUS 1.7.11: said too, from the offline phrase cache — "done" only when the car read the new state back.
+        if (!phoneCalls.inCall()) offlinePhrases.speakConfirmation(outcome.actions, outcome.ok, outcome.confirmed)
     }
 
     private fun runClassicTurn(file: File) {

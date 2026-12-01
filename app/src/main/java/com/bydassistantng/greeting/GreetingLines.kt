@@ -149,6 +149,8 @@ object GreetingLines {
         l("early.2", "Good morning, early bird. Let's ease into the day.", "Bonjour, lève-tôt. On démarre la journée en douceur.", "صباح الخير أيها المبكّر، لنبدأ اليوم على مهل.", "صباح الخير يا بكّار، نبداو النهار بالشوية."),
         l("early.3", "Good morning. The world is still asleep; it's lovely and quiet out there.", "Bonjour. Tout le monde dort encore, c'est le grand calme dehors.", "صباح الخير. الدنيا ما زالت نائمة والهدوء يعمّ الطريق.", "صباح الخير. الدنيا مازالت راقدة والثنية رايضة."),
         l("early.4", "An early start — that's how good days begin.", "Départ matinal — c'est ainsi que commencent les bonnes journées.", "بداية مبكّرة، هكذا تبدأ الأيام الجميلة.", "خرجة بكري، هكّا يبداو النهارات الباهية."),
+        l("early.5", "Good morning! I hope there was time for a coffee.", "Bonjour ! J'espère que vous avez eu le temps d'un café.", "صباح الخير! أرجو أنك وجدت وقتاً لفنجان قهوة.", "صباح الخير! إن شاء الله لحقت شربت قهوتك."),
+        l("early.6", "Hello, early riser. Let's take it nice and easy.", "Bonjour, lève-tôt. On y va tout doucement.", "أهلاً بالمبكّر. لنمضِ بهدوء وراحة.", "أهلا يا اللي فايق بكري. نمشيو بالشوية وبالراحة."),
     )
 
     val MORNING = listOf(
@@ -156,6 +158,8 @@ object GreetingLines {
         l("morning.2", "Morning! Fresh day, fresh start — let's go.", "Bonjour ! Nouvelle journée, nouveau départ — on y va.", "صباح النور! يوم جديد وبداية جديدة، هيّا بنا.", "صباح النور! نهار جديد وبداية جديدة، هيا بينا."),
         l("morning.3", "Good morning. Everything's ready, and so am I — whenever you like.", "Bonjour. Tout est prêt, et moi aussi — quand vous voulez.", "صباح الخير. كل شيء جاهز وأنا كذلك، ننطلق متى شئت.", "صباح الخير. كل شي حاضر وأنا حاضر، وقت ما تحب نمشيو."),
         l("morning.4", "Good morning! Let's make today a good one.", "Bonjour ! Faisons de cette journée une belle journée.", "صباح الخير! لنجعل هذا اليوم يوماً جميلاً.", "صباح الخير! نعملوه نهار باهي اليوم."),
+        l("morning.5", "Good morning! You look ready for the day.", "Bonjour ! Vous avez l'air prêt pour la journée.", "صباح الخير! تبدو مستعداً لهذا اليوم.", "صباح الخير! باين عليك حاضر للنهار."),
+        l("morning.6", "Morning! Nice to start the day together.", "Bonjour ! C'est agréable de commencer la journée ensemble.", "صباح الخير! جميل أن نبدأ اليوم معاً.", "صباح الخير! باهي برشا كي نبداو النهار مع بعضنا."),
     )
 
     val NOON = listOf(
@@ -163,6 +167,7 @@ object GreetingLines {
         l("noon.2", "Good day! I hope lunch is somewhere in the plan.", "Bonjour ! J'espère que le déjeuner est au programme.", "نهارك سعيد! أرجو أن يكون الغداء ضمن الخطة.", "نهارك زين! نتمنى الفطور داخل في البرنامج."),
         l("noon.3", "Hello there. Half the day done — nicely done.", "Bonjour. La moitié de la journée est faite — bien joué.", "أهلاً. قطعنا نصف اليوم، أحسنت.", "أهلا. نص النهار تعدّى، يعطيك الصحة."),
         l("noon.4", "Hi! Good to be back on the road together.", "Bonjour ! Content de reprendre la route ensemble.", "أهلاً! جميل أن نعود إلى الطريق معاً.", "أهلا! باهي برشا كي نرجعو للثنية مع بعضنا."),
+        l("noon.5", "Hello! Lovely to see you again.", "Bonjour ! Contente de vous revoir.", "أهلاً! سعيد برؤيتك مجدداً.", "أهلا! فرحت كي شفتك مرة أخرى."),
     )
 
     val AFTERNOON = listOf(
@@ -170,6 +175,8 @@ object GreetingLines {
         l("afternoon.2", "Good afternoon. The day is on its home stretch.", "Bon après-midi. La journée entame sa dernière ligne droite.", "مساء الخير. اليوم يقترب من ختامه.", "عسلامة. النهار قريب يكمل، مازال شوية برك."),
         l("afternoon.3", "Hello again! A fine afternoon for a drive.", "Rebonjour ! Un bel après-midi pour rouler.", "أهلاً من جديد! عصرٌ جميل للقيادة.", "أهلا مرة أخرى! عشية باهية للسياقة."),
         l("afternoon.4", "Good afternoon! Let's keep the good mood rolling.", "Bon après-midi ! Gardons la bonne humeur en route.", "مساء الخير! لنُبقِ المزاج الجميل معنا في الطريق.", "عسلامة! نخليو الجو الباهي معانا في الثنية."),
+        l("afternoon.5", "Hi there! I hope the day is going well.", "Coucou ! J'espère que la journée se passe bien.", "أهلاً! أتمنى أن يومك يمضي على خير.", "أهلا! إن شاء الله النهار ماشي معاك بالباهي."),
+        l("afternoon.6", "Good afternoon! Nice to have you back.", "Bon après-midi ! Content de vous retrouver.", "مساء الخير! سعيد بعودتك.", "عسلامة! مرحبا بيك من جديد."),
     )
 
     val EVENING = listOf(
@@ -177,6 +184,8 @@ object GreetingLines {
         l("evening.2", "Good evening. The hard part of the day is done — the rest is the nice part.", "Bonsoir. Le plus dur est fait — reste le meilleur.", "مساء الخير. انتهى تعب النهار وبقي أجمل ما فيه.", "مسا الخير. تعب النهار وفى، وبقى الباهي."),
         l("evening.3", "Evening! The lights are coming on — a good hour for a drive.", "Bonsoir ! Les lumières s'allument — une belle heure pour rouler.", "مساء النور! بدأت الأضواء تشتعل، وقت جميل للقيادة.", "مسا النور! الأضواء شعلت، وقت باهي للدورة."),
         l("evening.4", "Good evening! Glad you're here.", "Bonsoir ! Ça fait plaisir de vous retrouver.", "مساء الخير! سعيد بوجودك.", "مسا الخير! فرحان بيك."),
+        l("evening.5", "Good evening! Time to unwind a little.", "Bonsoir ! L'heure de souffler un peu.", "مساء الخير! حان وقت الاسترخاء قليلاً.", "مسا الخير! وقت نرتاحو شوية."),
+        l("evening.6", "Evening! I hope the day was kind to you.", "Bonsoir ! J'espère que la journée a été douce.", "مساء الخير! أتمنى أن يومك كان لطيفاً.", "مسا الخير! نتمنى نهارك كان باهي."),
     )
 
     val LATE_NIGHT = listOf(
@@ -184,6 +193,7 @@ object GreetingLines {
         l("late.2", "A late one tonight — I'll keep you company.", "Il se fait tard — je vous tiens compagnie.", "تأخّر الوقت الليلة، سأكون رفيق الطريق.", "الوقت تعدّى الليلة، أنا نونسك في الثنية."),
         l("late.3", "Good evening. The night is calm; let's keep it that way.", "Bonsoir. La nuit est calme, gardons-la ainsi.", "مساء الخير. الليل هادئ، فلنتركه هادئاً.", "مسا الخير. الليل رايض، نخليوه رايض."),
         l("late.4", "Still up, I see. Let's get there nice and gently.", "Encore debout, à ce que je vois. On arrive à bon port, tout en douceur.", "ما زال السهر مستمراً، لنصل بهدوء وسلام.", "مازلت فايق نشوف. نوصلو بالشوية وبالسلامة."),
+        l("late.5", "Hello there. Nice and calm — just how I like it.", "Bonsoir. Tout est calme, comme j'aime.", "أهلاً. الهدوء يعمّ، وهكذا أحبّه.", "أهلا. الدنيا رايضة، هكّا نحبها."),
     )
 
     val MONDAY = listOf(

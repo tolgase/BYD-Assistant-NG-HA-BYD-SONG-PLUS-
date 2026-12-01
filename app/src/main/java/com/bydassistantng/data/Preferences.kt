@@ -107,6 +107,7 @@ class PreferencesRepository @Inject constructor(@ApplicationContext context: Con
         val GREETING_ENABLED = booleanPreferencesKey("greeting_enabled")
         val GREETING_SPEAKER = stringPreferencesKey("greeting_speaker")
         val WELCOME_SUMMARY = booleanPreferencesKey("welcome_summary")
+        val PHRASE_CACHE = booleanPreferencesKey("phrase_cache")
         val DRIVE_COACH = booleanPreferencesKey("drive_coach")
         val DRIVE_TIPS = booleanPreferencesKey("drive_tips")
         val CALM_COACH = booleanPreferencesKey("calm_coach")
@@ -213,6 +214,15 @@ class PreferencesRepository @Inject constructor(@ApplicationContext context: Con
     val welcomeSummary: Flow<Boolean> = dataStore.data.map { it[Keys.WELCOME_SUMMARY] ?: true }
     suspend fun setWelcomeSummary(enabled: Boolean) {
         dataStore.edit { it[Keys.WELCOME_SUMMARY] = enabled }
+    }
+
+    /**
+     * Song PLUS 1.7.11: keep Gemini-spoken audio of short, reusable phrases (greeting openers and closers, car-command
+     * confirmations, error lines) on the car, so they can still be said in the same voice without internet.
+     */
+    val phraseCacheEnabled: Flow<Boolean> = dataStore.data.map { it[Keys.PHRASE_CACHE] ?: true }
+    suspend fun setPhraseCacheEnabled(enabled: Boolean) {
+        dataStore.edit { it[Keys.PHRASE_CACHE] = enabled }
     }
 
     /** Song PLUS edition: watch the drive (in memory only) so the assistant can coach on the last 15 or 30 minutes. */

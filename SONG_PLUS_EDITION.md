@@ -141,3 +141,38 @@ Built on 1.7.9 (branch `dynamic-greetings`) on the branch `voice-fix-cutoff-gree
   offer. The driver's name (Settings → Assistant → Names, or a remembered note) is used once when it is known. The model
   is asked for a relaxed pace with small pauses between sentences. An open window is only mentioned: nothing is closed.
 - Version 1.7.10 (10710999).
+
+## 1.7.11 (not released): never during a phone call, offline phrases, fewer ways to cut an answer
+Built on 1.7.10 on the branch `voice-fix-cutoff-greeting`. Compiled and unit-tested on the build server; not yet heard on the car.
+- **Never during a phone call.** A call is seen from the audio mode (ringing, in a call, in communication), the car's
+  Bluetooth hands-free profile (a call on the paired phone, its audio connected) and, when Android allows it, the phone
+  call state. The assistant does not start (wheel button, greeting, offline command) while a call rings or goes on; a call
+  that starts during a conversation ends it at once, without a tone, and lets go of the microphone first; the microphone
+  is never reopened into a call; no tone is played into a call. The app only reads the call state: nothing here changes a
+  call. (New permissions: READ_PHONE_STATE, granted over the car's ADB link when car control is on, and BLUETOOTH on
+  Android 11 and older.)
+- **Cut-off review, new fixes.**
+  - A network stall in the middle of an answer was taken for the end of it on the voice channel: the track was let go and
+    the next words opened a new one, and the car, switching its amplifier back, swallowed them. While an answer is still
+    coming, a gap is now only a gap.
+  - The server's context window is now a sliding one, so a long conversation is no longer ended by the context limit in
+    the middle of a sentence.
+  - A resumption handle the server turns down is no longer retried for the whole nine-second window ("connection lost"
+    after a long silence): a fresh session opens at once and the cut answer is still finished.
+  - A session the server closes is picked up only when that can work (a refused key or used-up quota is said, not looped),
+    and within the same budget as other failures.
+  - A "go away" from the server while the driver has not started speaking moves to a new session at once, instead of
+    letting the old one close in the middle of what is said next.
+  - The "no answer" timer no longer flushes a reply that is still playing when it ends the conversation.
+- **Offline phrases** (Settings → Assistant, on by default, with "Clear cached phrases"): short, fixed phrases (hellos for
+  each part of the day, closers, "done", "the windows are closed", "I can't reach the internet right now"…) are kept on
+  the car as Gemini spoke them, with their text, language and voice, up to 8 MB and for 60 days. They are kept the first
+  time the assistant says one of them online, and, when the car is on Wi-Fi and idle, the missing ones are fetched in the
+  assistant's voice. Without internet the greeting and the confirmation of offline car commands are made only of these
+  phrases; "done" is said only when the car read the new state back ("sent to the car" otherwise). With nothing cached the
+  head unit's own speech engine says one short line where the head unit has one. Never kept: anything said in a conversation,
+  and anything with a digit, an address, an e-mail or a web address.
+- **The greeting never sends a command to the car**: until the driver has said something, only reading functions (and
+  ending the conversation) are carried out. Ten more opening lines (62 in all) in the four languages, and the delivery asks
+  for a person who is glad to see the driver, in their own words each day, under thirty words.
+- Version 1.7.11 (10711999).

@@ -22,6 +22,8 @@ import com.bydassistantng.audio.LevelGate
 import com.bydassistantng.audio.VoiceSensitivity
 import com.bydassistantng.audio.VoiceSpeaker
 import com.bydassistantng.audio.LivePcmRecorder
+import com.bydassistantng.audio.PhoneCallMonitor
+import com.bydassistantng.phrases.OfflinePhrases
 import com.bydassistantng.quick.QuickCommands
 import com.bydassistantng.drive.DriveMonitor
 import com.bydassistantng.drive.RideContext
@@ -85,12 +87,18 @@ private const val TAG = "LiveConversationController"
 
 /** Why [LiveConversationController.start] gave up, when the caller needs to tell the user something
  * specific rather than quietly trying the classic pipeline. */
-enum class StartFailure { NONE, NO_API_KEY, NO_NETWORK, API_KEY_REJECTED, BUSY, OTHER }
+enum class StartFailure { NONE, NO_API_KEY, NO_NETWORK, API_KEY_REJECTED, BUSY, OTHER,
+    /** Song PLUS 1.7.11: a phone call is ringing or going on; the assistant does not listen during one. */
+    PHONE_CALL,
+}
 
 // gemini-3.1-flash-live-preview (what this was first built against) is now listed by Google as a
 // "legacy, superseded" preview model; gemini-3.8-live went GA on 2026-09-15 and is the documented
 // default for low-latency voice agents. Verified against real sessions on the head unit.
 private const val MODEL = "gemini-3.8-live"
+
+/** Song PLUS 1.7.11: the same model, for the offline phrase cache's own short sessions (see [com.bydassistantng.phrases.PhraseFetcher]). */
+internal const val LIVE_MODEL_NAME = MODEL
 private const val SETUP_TIMEOUT_MS = 4_000L
 
 // Upper bound on how long the mic stays open for a single utterance. Without it, a server that never
@@ -249,6 +257,10 @@ class LiveConversationController @Inject constructor(
     // Present only in debug builds (see [DriveModeSwitch]).
     driveModes: Optional<DriveModeSwitch>,
     @ApplicationContext private val context: Context,
+    // Song PLUS 1.7.11: never the microphone or the speaker during a phone call.
+    private val calls: PhoneCallMonitor,
+    // Song PLUS 1.7.11: the offline phrase cache, filled from replies that are one of its phrases.
+    private val offlinePhrases: OfflinePhrases,
 ) {
     private val driveModeSwitch: DriveModeSwitch? = driveModes.orElse(null)
     private val driveModeRepeats = DriveModeRepeatGuard()
@@ -324,6 +336,17 @@ class LiveConversationController @Inject constructor(
 
     // Only one "please finish" per answer: a link that drops again during the continuation ends it as before.
     private var continuedThisTurn = false
+
+    // Song PLUS 1.7.11: whether the driver has said anything in this conversation. Until then (the greeting) no command
+    // may reach the car: the greeting only ever speaks (see [OpeningGuard]).
+    @Volatile private var driverSpoke = false
+
+    // Song PLUS 1.7.11: the audio of the reply being received, kept only while it is short enough to be one of the
+    // offline cache's phrases (see [OfflinePhrases.captureFromLive]); null once it is longer, or after a cut-off.
+    private var replyAudio: java.io.ByteArrayOutputStream? = java.io.ByteArrayOutputStream()
+
+    // Song PLUS 1.7.11: told when a phone call starts during the conversation.
+    private val onPhoneCall: () -> Unit = { scope.launch { endForPhoneCall() } }
 
     @Volatile private var gate = Gate.BLOCKED
 
@@ -470,6 +493,17 @@ class LiveConversationController @Inject constructor(
 
         lastStartFailure = StartFailure.NONE
         lastStartMessage = ""
+        // Song PLUS 1.7.11: not while a phone call rings or goes on — the call has the microphone and the speakers.
+        if (calls.inCall()) {
+            AppLogger.log(TAG, "A phone call is going on — the assistant does not start")
+            lastStartFailure = StartFailure.PHONE_CALL
+            lastStartMessage = AppLanguage.string(context, R.string.err_phone_call)
+            return false
+        }
+        // Song PLUS 1.7.11: a background fetch of offline phrases gives way to the conversation.
+        offlinePhrases.stopPrewarm()
+        driverSpoke = opening == null
+        replyAudio = java.io.ByteArrayOutputStream()
         val startedAt = SystemClock.elapsedRealtime()
         val apiKey = secureCredentials.getApiKey()
         if (apiKey.isNullOrBlank()) {
@@ -565,11 +599,20 @@ class LiveConversationController @Inject constructor(
             return false
         }
 
+        // Song PLUS 1.7.11: a call may have started while the session was being opened.
+        if (calls.inCall()) {
+            AppLogger.log(TAG, "A phone call started while connecting — the assistant does not start")
+            lastStartFailure = StartFailure.PHONE_CALL
+            lastStartMessage = AppLanguage.string(context, R.string.err_phone_call)
+            close()
+            return false
+        }
         if (!recorder.start(onChunk = ::onMicChunk)) {
             AppLogger.logError(TAG, "Live session ready but mic capture failed to start")
             close()
             return false
         }
+        calls.watch(onPhoneCall)
         // Song PLUS edition: the driver's first phrase is also heard offline, so a car command is done at once.
         if (vehicleControlEnabledForSession && opening == null) QuickCommands.beginTap(context, vehicleController)
         awaitHeadrest()
@@ -905,6 +948,9 @@ class LiveConversationController @Inject constructor(
         synchronized(preRoll) { preRoll.clear() }
         quietEnd = false
         levelGate.beginTurn()
+        replyAudio = java.io.ByteArrayOutputStream()
+        // The driver's turn: whatever reply there was is over (also when its turn-complete never came).
+        player.replyTurnOpen = false
         gate = Gate.OPEN
         earcons.play(Earcon.LISTENING)
         armListenTimeouts(afterBargeIn = false)
@@ -1117,6 +1163,8 @@ class LiveConversationController @Inject constructor(
     /** The user spoke over the assistant. Stop it, and carry on as their turn. */
     private fun bargeIn() {
         AppLogger.log(TAG, "Barge-in: the user is speaking over the assistant (${bargeInDetector.summary()})")
+        driverSpoke = true
+        replyAudio = null
         // Cut the reply off at once, and anything of it still on its way from the server. The flag goes
         // up BEFORE the flush: the other way round, a chunk arriving in between slipped through and played.
         discardReply = !turnCompleted
@@ -1179,11 +1227,25 @@ class LiveConversationController @Inject constructor(
         AppLogger.log(TAG, "Released the held interruption ($chunks chunks, $reason)")
     }
 
+    /**
+     * Song PLUS 1.7.11: keeps the reply's audio while it is short enough to be one of the offline cache's phrases; past
+     * that it is let go (nothing long is ever kept, and nothing at all when the cache is off — it decides on capture).
+     */
+    private fun keepForPhraseCache(pcm: ByteArray) {
+        val buffer = replyAudio ?: return
+        if (buffer.size() + pcm.size > com.bydassistantng.phrases.PhraseCacheStore.MAX_CLIP_BYTES) {
+            replyAudio = null
+            return
+        }
+        buffer.write(pcm)
+    }
+
     /** Ends the user's utterance (the listening cap, or the end of speech seen by [endpointer]) — the
      * server's own voice-activity detection also ends it on its own. The conversation carries on:
      * this is "I've finished talking", not "stop". */
     fun stopListening() {
         if (!isListening) return
+        if (heardRealSpeech()) driverSpoke = true
         gate = Gate.SILENT
         listenCapJob?.cancel()
         // "Got it, thinking" — the only audible sign between finishing a sentence and the reply.
@@ -1204,7 +1266,23 @@ class LiveConversationController @Inject constructor(
         close()
         // The next press finds a connection to the server already open (see [GeminiLiveClient.preconnect]).
         keepConnectionWarm()
+        // Song PLUS 1.7.11: an idle moment to fill the offline phrase cache (only on Wi-Fi, see [OfflinePhrases]).
+        offlinePhrases.prewarmSoon()
         if (!quiet) earcons.play(Earcon.DONE)
+        scope.launch { onStatus?.invoke(TurnStatus.Done) }
+    }
+
+    /**
+     * Song PLUS 1.7.11: a phone call started. The conversation ends at once, without a tone (it would be heard in the
+     * call), the reply stops, and the microphone is let go before anything else, so the call has it.
+     */
+    fun endForPhoneCall() {
+        if (!conversationActive && !recorder.isRecording) return
+        AppLogger.log(TAG, "Phone call — ending the conversation and letting go of the microphone")
+        conversationActive = false
+        recorder.stop()
+        player.stopAndFlush()
+        close()
         scope.launch { onStatus?.invoke(TurnStatus.Done) }
     }
 
@@ -1340,9 +1418,14 @@ class LiveConversationController @Inject constructor(
                 // with no answer are almost always two noises taken for speech, and "Gemini did not answer" was wrong.
                 conversationActive && !serverAnsweredInConversation -> {
                     AppLogger.log(TAG, "The server did not answer $unansweredTurns turns in a row — telling the driver and ending the conversation")
-                    fail(AppLanguage.string(context, R.string.err_no_answer))
+                    awaitReplyHeard(0) // Song PLUS 1.7.11: whatever is still playing is heard first
+                    if (conversationActive) fail(AppLanguage.string(context, R.string.err_no_answer))
                 }
-                else -> endConversation()
+                else -> {
+                    // Song PLUS 1.7.11: endConversation() flushes the speakers; what is still playing is heard first.
+                    awaitReplyHeard(END_TAIL_MS)
+                    if (conversationActive) endConversation()
+                }
             }
         }
     }
@@ -1363,6 +1446,7 @@ class LiveConversationController @Inject constructor(
         doneChimeJob = null
         QuickCommands.endTap()
         recorder.stop()
+        calls.stop(onPhoneCall)
         cabinNoise.estimate()?.let { lastNoise = it to SystemClock.elapsedRealtime() }
         cabinNoise.stop()
         player.endConversationMusic()
@@ -1424,6 +1508,11 @@ class LiveConversationController @Inject constructor(
             // Cheap when it is already running; keeps the idle timer from shutting it down mid-conversation.
             if (vehicleControlEnabledForSession) warmUpHelpers()
             transcript.clear()
+            // Song PLUS 1.7.11: never listen again into a phone call.
+            if (calls.inCall()) {
+                endForPhoneCall()
+                return@launch
+            }
             if (!recorder.isRecording && !recorder.start(onChunk = ::onMicChunk)) {
                 fail(AppLanguage.string(context, R.string.err_mic_reopen))
                 return@launch
@@ -1492,11 +1581,20 @@ class LiveConversationController @Inject constructor(
         // window then ends the conversation honestly.
         val deadline = SystemClock.elapsedRealtime() + RECONNECT_WINDOW_MS
         var attempt = 0
+        var resumeNow = resume
         while (conversationActive) {
             attempt++
-            if (openSession(resume = resume)) {
+            if (openSession(resume = resumeNow)) {
                 if (attempt > 1) AppLogger.log(TAG, "Reconnected on attempt $attempt")
                 return true
+            }
+            // Song PLUS 1.7.11: a resumption handle the server turned down is not tried again for the whole window.
+            val keep = LiveSessionRules.resumeNextAttempt(resumeNow, liveClient.lastSetupFailure, liveClient.lastSetupTimedOut)
+            if (resumeNow && !keep) {
+                AppLogger.log(TAG, "The server did not take the resumption handle (${liveClient.lastSetupFailure}) — opening a fresh session")
+                liveClient.forgetResumption()
+                resumeNow = false
+                continue
             }
             if (SystemClock.elapsedRealtime() >= deadline) {
                 AppLogger.log(TAG, "Could not reopen the session within ${RECONNECT_WINDOW_MS}ms ($attempt attempt(s)) — giving up")
@@ -1558,7 +1656,7 @@ class LiveConversationController @Inject constructor(
 
         // Any server activity after the user finished proves it's still working on the turn.
         when (event) {
-            LiveEvent.TurnComplete, is LiveEvent.Failed, LiveEvent.Closed -> responseWatchdog?.cancel()
+            LiveEvent.TurnComplete, is LiveEvent.Failed, is LiveEvent.Closed -> responseWatchdog?.cancel()
             else -> if (!isListening) armResponseWatchdog()
         }
         if (event is LiveEvent.Audio || event is LiveEvent.OutputTranscript || event is LiveEvent.InputTranscript || event is LiveEvent.ToolCall) {
@@ -1573,13 +1671,18 @@ class LiveConversationController @Inject constructor(
         when (event) {
             is LiveEvent.Audio -> withContext(Dispatchers.IO) {
                 QuickCommands.assistantSpeaking()
-                player.playChunk(Base64.decode(event.pcmBase64, Base64.NO_WRAP), playbackEpoch)
+                val pcm = Base64.decode(event.pcmBase64, Base64.NO_WRAP)
+                player.playChunk(pcm, playbackEpoch)
+                // Song PLUS 1.7.11: the reply is under way; a stall in it is not its end (see [LivePcmPlayer.replyTurnOpen]).
+                if (player.currentEpoch == playbackEpoch) player.replyTurnOpen = true
+                keepForPhraseCache(pcm)
             }
             is LiveEvent.OutputTranscript -> {
                 transcript.append(event.text)
                 report(TurnStatus.Speaking(transcript.toString().trim(), languageForSession))
             }
             is LiveEvent.InputTranscript -> {
+                if (event.text.isNotBlank()) driverSpoke = true
                 AppLogger.log(TAG, "heard: \"${event.text}\"")
                 if (shortTermForSession) noteUserWords(event.text)
             }
@@ -1595,7 +1698,11 @@ class LiveConversationController @Inject constructor(
                         // A model that repeats a call is not a longer list of things done.
                         if (pendingActions.lastOrNull() != action) pendingActions += action
                     }
-                    val result = if (call.name == END_CONVERSATION_FUNCTION) {
+                    val result = if (!OpeningGuard.allows(call.name, driverSpoke)) {
+                        // Song PLUS 1.7.11: the greeting never sends a command to the car.
+                        AppLogger.log(TAG, "Refused ${call.name}: the driver has not asked for anything yet (greeting)")
+                        OpeningGuard.refusal()
+                    } else if (call.name == END_CONVERSATION_FUNCTION) {
                         // Ends once the goodbye the model is about to say has been heard.
                         endAfterReply = true
                         buildJsonObject { put("status", "ok") }
@@ -1633,6 +1740,7 @@ class LiveConversationController @Inject constructor(
                 interruptedAtMs = SystemClock.elapsedRealtime()
                 player.stopAndFlush(keepMusicDown = true)
                 transcript.clear()
+                replyAudio = null // a cut-off reply is never kept as a phrase
             }
             LiveEvent.TurnComplete -> {
                 if (SystemClock.elapsedRealtime() - interruptedAtMs < INTERRUPTED_TURN_COMPLETE_WINDOW_MS) {
@@ -1659,6 +1767,10 @@ class LiveConversationController @Inject constructor(
                     AppLogger.log(TAG, if (asks) "The opening asks something — listening for the answer" else "The opening asks nothing — the conversation ends after it")
                     if (!asks) endAfterReply = true
                 }
+                // Song PLUS 1.7.11: a reply that is, as a whole, one of the offline cache's phrases is kept for offline use.
+                replyAudio?.takeIf { it.size() > 0 && !discardReply }?.let { offlinePhrases.captureFromLive(transcript.toString().trim(), it.toByteArray()) }
+                replyAudio = java.io.ByteArrayOutputStream()
+                player.replyTurnOpen = false
                 recordExchange()
                 turnCompleted = true
                 listenCapJob?.cancel()
@@ -1679,6 +1791,8 @@ class LiveConversationController @Inject constructor(
                 // during the very drop we want to ride out. The retry window gives up honestly if the link is truly gone.
                 val recoverable = conversationActive &&
                     recovery.allow(event.kind, networkUsable = true, SystemClock.elapsedRealtime())
+                player.replyTurnOpen = false
+                replyAudio = null
                 if (recoverable) {
                     AppLogger.log(TAG, "Recovering the conversation on a new session (attempt ${recovery.spent})")
                     noteCutOffAnswer()
@@ -1690,13 +1804,35 @@ class LiveConversationController @Inject constructor(
                 }
             }
             is LiveEvent.GoAway -> {
-                AppLogger.log(TAG, "The server will close this session (timeLeft=${event.timeLeft}) — moving at the next break")
                 goingAway = true
+                // Song PLUS 1.7.11: while the driver's turn is open and nothing has been said, move now: waiting would let
+                // the server close the session in the middle of what the driver is about to say, or of the answer.
+                if (LiveSessionRules.moveNowOnGoAway(isListening, endpointer.speechDetected, player.remainingPlaybackMs() > 0)) {
+                    AppLogger.log(TAG, "The server will close this session (timeLeft=${event.timeLeft}) — moving now, nothing has been said yet")
+                    listenCapJob?.cancel()
+                    gate = Gate.BLOCKED
+                    resumeAfterReply(reopenQuickly = true)
+                } else {
+                    AppLogger.log(TAG, "The server will close this session (timeLeft=${event.timeLeft}) — moving at the next break")
+                }
             }
-            LiveEvent.Closed -> {
+            is LiveEvent.Closed -> {
+                player.replyTurnOpen = false
+                replyAudio = null
                 if (conversationActive) {
+                    // Song PLUS 1.7.11: a close that will happen again (a refused key, a used-up quota, a request the server
+                    // calls invalid) is said, not retried; any other is picked up — within the same budget as a failure, so
+                    // a server that keeps closing at once cannot turn into a loop.
+                    val recoverable = LiveSessionRules.closeIsRecoverable(event.code, event.reason) &&
+                        recovery.allow(FailureKind.OTHER, networkUsable = true, SystemClock.elapsedRealtime())
+                    if (!recoverable) {
+                        AppLogger.log(TAG, "Session closed by the server (code ${event.code}) — not recoverable, ending the conversation")
+                        awaitReplyHeard(0)
+                        if (conversationActive) fail(UserMessages.text(context, LiveSessionRules.closeKind(event.code, event.reason)))
+                        return
+                    }
                     // The server closed the session (they time out). Listening again re-opens it.
-                    AppLogger.log(TAG, "Session closed by the server — the conversation continues on a new one")
+                    AppLogger.log(TAG, "Session closed by the server (code ${event.code}) — the conversation continues on a new one")
                     noteCutOffAnswer()
                     listenCapJob?.cancel()
                     gate = Gate.BLOCKED

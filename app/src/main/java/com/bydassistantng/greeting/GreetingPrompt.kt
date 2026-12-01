@@ -47,7 +47,11 @@ object GreetingPrompt {
      */
     internal const val DELIVERY =
         "Speak at a relaxed, natural pace, the way a warm friend talks: short sentences, a small pause between them, a " +
-            "smile in the voice. Never rushed, never flat, and never like reading out a list. "
+            "smile in the voice. Never rushed, never flat, and never like reading out a list. " +
+            // Song PLUS 1.7.11: a person, not an announcement — and not the same words as yesterday.
+            "Sound like someone who is genuinely happy to see them, not like an announcement or a dashboard. Use everyday " +
+            "words, and make the wording your own so it does not sound the same as yesterday. Under thirty words in all. " +
+            "This greeting only speaks: do not use any tool that changes anything in the car. "
 
     /**
      * Song PLUS 1.7.10: the driver's name, only when the assistant knows it — from Settings → Assistant → Names (it is in

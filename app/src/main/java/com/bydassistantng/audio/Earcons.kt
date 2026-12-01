@@ -66,10 +66,17 @@ class Earcons @Inject constructor() {
      */
     @Volatile var blocked: () -> Boolean = { false }
 
+    /** Song PLUS 1.7.11: true while a phone call rings or goes on — no tone is played into a call. */
+    @Volatile var muted: () -> Boolean = { false }
+
     /** Fire and forget: returns immediately, the tone plays on a background thread. */
     fun play(earcon: Earcon) {
         scope.launch {
             runCatching {
+                if (muted()) {
+                    AppLogger.log(TAG, "$earcon not played: a phone call is going on")
+                    return@launch
+                }
                 // Up to a couple of seconds, so that the "listening" tone after an announcement made outside still comes.
                 var waited = 0L
                 while (blocked() && waited < BLOCKED_WAIT_MS) {
