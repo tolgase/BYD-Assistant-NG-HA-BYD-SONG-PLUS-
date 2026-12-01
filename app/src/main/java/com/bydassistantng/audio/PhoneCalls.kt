@@ -210,7 +210,7 @@ class PhoneCallMonitor @javax.inject.Inject constructor(
     /** The state of the call a hands-free broadcast carries (a hidden class, read by reflection), or null. */
     private fun callStateOf(intent: Intent): Int? = try {
         @Suppress("DEPRECATION")
-        val call: Any? = intent.getParcelableExtra(EXTRA_HFP_CALL)
+        val call: Any? = intent.getParcelableExtra<android.os.Parcelable>(EXTRA_HFP_CALL)
         call?.javaClass?.getMethod("getState")?.invoke(call) as? Int
     } catch (e: Throwable) {
         null

@@ -533,4 +533,12 @@
     <string name="drive_tips_verb_normal">Обычно</string>
     <string name="drive_tips_verb_chatty">Болтливо</string>
     <string name="about_credit">© 2026 Haroun Bayoudh.</string>
+    <!-- Song PLUS 1.7.11 -->
+    <string name="err_phone_call">Идёт телефонный звонок — ассистент молчит, пока он не закончится.</string>
+    <string name="phrase_cache_title">Фразы без интернета</string>
+    <string name="phrase_cache_desc">Сохраняет в машине собственный голос ассистента для коротких повседневных фраз (приветствия, «готово», «нет интернета»), чтобы приветствие и подтверждение офлайн-команд машины звучали и без интернета. Сохраняются только фиксированные фразы: никогда то, что вы или ассистент сказали в разговоре, и ничего с именем, номером или адресом.</string>
+    <string name="phrase_cache_clear_title">Удалить сохранённые фразы</string>
+    <string name="phrase_cache_clear_desc">Сохранено фраз: %1$d, %2$s. Они загружаются снова, когда машина подключена к Wi-Fi.</string>
+    <string name="phrase_cache_clear_button">Удалить</string>
+    <string name="phrase_cache_cleared">Сохранённые фразы удалены.</string>
 </resources>

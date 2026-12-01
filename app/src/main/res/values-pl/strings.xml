@@ -533,4 +533,12 @@
     <string name="drive_tips_verb_normal">Zwykle</string>
     <string name="drive_tips_verb_chatty">Gadatliwie</string>
     <string name="about_credit">© 2026 Haroun Bayoudh.</string>
+    <!-- Song PLUS 1.7.11 -->
+    <string name="err_phone_call">Trwa rozmowa telefoniczna — asystent milczy, dopóki się nie skończy.</string>
+    <string name="phrase_cache_title">Zwroty bez internetu</string>
+    <string name="phrase_cache_desc">Przechowuje w samochodzie własny głos asystenta dla krótkich, codziennych zwrotów (powitania, „gotowe”, „brak internetu”), aby powitanie i potwierdzenie poleceń dla samochodu offline brzmiały także bez internetu. Zapisywane są tylko stałe zwroty: nigdy to, co Ty lub asystent powiedzieliście w rozmowie, i nic z imieniem, numerem ani adresem.</string>
+    <string name="phrase_cache_clear_title">Usuń zapisane zwroty</string>
+    <string name="phrase_cache_clear_desc">Zapisane zwroty: %1$d, %2$s. Są pobierane ponownie, gdy samochód jest w sieci Wi-Fi.</string>
+    <string name="phrase_cache_clear_button">Usuń</string>
+    <string name="phrase_cache_cleared">Zapisane zwroty usunięte.</string>
 </resources>

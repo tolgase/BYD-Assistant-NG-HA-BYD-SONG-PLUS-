@@ -537,4 +537,12 @@
     <string name="drive_tips_verb_normal">Biasa</string>
     <string name="drive_tips_verb_chatty">Cerewet</string>
     <string name="about_credit">© 2026 Haroun Bayoudh.</string>
+    <!-- Song PLUS 1.7.11 -->
+    <string name="err_phone_call">Sedang ada panggilan telepon — asisten diam sampai panggilan selesai.</string>
+    <string name="phrase_cache_title">Frasa tanpa internet</string>
+    <string name="phrase_cache_desc">Menyimpan suara asisten sendiri untuk frasa pendek sehari-hari (sapaan, \"selesai\", \"tidak ada internet\") di mobil, agar sapaan dan konfirmasi perintah mobil offline tetap terdengar tanpa internet. Hanya frasa tetap yang disimpan: tidak pernah apa yang Anda atau asisten katakan dalam percakapan, dan tidak ada nama, nomor, atau alamat.</string>
+    <string name="phrase_cache_clear_title">Hapus frasa tersimpan</string>
+    <string name="phrase_cache_clear_desc">%1$d frasa tersimpan, %2$s. Diunduh lagi saat mobil terhubung ke Wi-Fi.</string>
+    <string name="phrase_cache_clear_button">Hapus</string>
+    <string name="phrase_cache_cleared">Frasa tersimpan dihapus.</string>
 </resources>
