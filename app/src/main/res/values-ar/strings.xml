@@ -549,4 +549,37 @@
     <string name="voice_cache_clear_desc">%1$d إجابة محفوظة، %2$s.</string>
     <string name="voice_cache_clear_button">مسح</string>
     <string name="voice_cache_cleared">تم مسح الصوت المحفوظ.</string>
+
+    <!-- Song PLUS 1.8.0: the experimental wake word -->
+    <string name="wake_group">كلمة التنبيه</string>
+    <string name="wake_title">البدء بكلمة</string>
+    <string name="wake_desc">قل الكلمة فيبدأ المساعد كما لو ضغطت الزر. تُميَّز الكلمة داخل السيارة: لا يُرسَل أي شيء إلى أي مكان قبل سماعها.</string>
+    <string name="wake_note">ما دام هذا الخيار مفعّلًا يبقى الميكروفون مفتوحًا كلما كان المساعد خاملًا، وتظهر علامة صغيرة في زاوية الشاشة. يُغلق أثناء المكالمات، وعند حاجة تطبيق آخر إليه، وعند إطفاء الشاشة.</string>
+    <string name="wake_word_title">الكلمة</string>
+    <string name="wake_word_desc">اسم أو كلمتان قصيرتان. إن كانت تُنطق بأكثر من طريقة فاكتب كل تهجئة وافصل بينها بفواصل.</string>
+    <string name="wake_word_hint">بحروف لاتينية، من 4 إلى 24 حرفًا. مثال: %1$s</string>
+    <string name="wake_word_use_default">استخدم «%1$s»</string>
+    <string name="wake_err_empty">اكتب كلمة.</string>
+    <string name="wake_err_not_latin">اكتبها بحروف لاتينية كما تُكتب بالإنجليزية.</string>
+    <string name="wake_err_too_short">قصيرة جدًا. استخدم 4 حروف على الأقل: الكلمة الأطول يقلّ الخطأ فيها.</string>
+    <string name="wake_err_too_long">طويلة جدًا. 24 حرفًا و3 كلمات على الأكثر لكل تهجئة.</string>
+    <string name="wake_err_too_many">4 تهجئات على الأكثر.</string>
+    <string name="wake_sensitivity_title">سهولة سماعها</string>
+    <string name="wake_sensitivity_desc">القيمة الأعلى تلتقط الصوت الخافت أو اللكنة أكثر، وتخطئ في كلام آخر أكثر.</string>
+    <string name="wake_status_title">الآن</string>
+    <string name="wake_counts">سُمعت %1$d مرة؛ في %2$d منها لم يُقل شيء بعدها.</string>
+    <string name="wake_counts_reset">ابدأ العدّ من جديد</string>
+    <string name="wake_state_service_off">غير مشغّلة. فعّل زر المقود أولًا.</string>
+    <string name="wake_state_listening">في انتظار الكلمة</string>
+    <string name="wake_state_triggered">سُمعت. جارٍ تشغيل المساعد</string>
+    <string name="wake_state_cooldown">يعود الاستماع بعد لحظة</string>
+    <string name="wake_pause_permission">متوقفة: إذن الميكروفون غير ممنوح</string>
+    <string name="wake_pause_engine">غير متاحة: تعذّر تشغيل الكاشف على هذه الوحدة</string>
+    <string name="wake_pause_mic">متوقفة: تعذّر فتح الميكروفون. ستُعاد المحاولة قريبًا</string>
+    <string name="wake_pause_silenced">متوقفة: منح النظام الميكروفون لتطبيق آخر</string>
+    <string name="wake_pause_screen">متوقفة: الشاشة مطفأة</string>
+    <string name="wake_pause_call">متوقفة أثناء المكالمة</string>
+    <string name="wake_pause_assistant">متوقفة ما دام المساعد نشطًا</string>
+    <string name="wake_pause_other">متوقفة: تطبيق آخر يستخدم الميكروفون</string>
+    <string name="wake_indicator">قل «%1$s»</string>
 </resources>

@@ -130,6 +130,13 @@
             </intent-filter>
         </receiver>
 
+        <!-- Song PLUS 1.7.13: plays a prepared clip on command (in the cabin, or on the exterior AVAS speaker
+             with outside=true). Targeted by component name from the server/agent side; outside playback is
+             parked-only, time-capped and always restores the speaker (see IntercomReceiver / IntercomPlayer). -->
+        <receiver
+            android:name="com.bydassistantng.songplus.IntercomReceiver"
+            android:exported="true" />
+
         <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="${applicationId}.fileprovider"

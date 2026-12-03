@@ -549,4 +549,37 @@
     <string name="voice_cache_clear_desc">Сохранено ответов: %1$d, %2$s.</string>
     <string name="voice_cache_clear_button">Очистить</string>
     <string name="voice_cache_cleared">Сохранённый голос очищен.</string>
+
+    <!-- Song PLUS 1.8.0: the experimental wake word -->
+    <string name="wake_group">Слово для запуска</string>
+    <string name="wake_title">Запуск по слову</string>
+    <string name="wake_desc">Скажите слово, и ассистент запустится, как при нажатии кнопки. Слово распознаётся в машине: пока оно не услышано, никуда ничего не отправляется.</string>
+    <string name="wake_note">Пока это включено, микрофон открыт всегда, когда ассистент свободен, и об этом сообщает маленький значок в углу экрана. Он закрывается на время звонков, когда микрофон нужен другому приложению и когда экран выключен.</string>
+    <string name="wake_word_title">Слово</string>
+    <string name="wake_word_desc">Имя или два коротких слова. Если его произносят по-разному, укажите каждый вариант написания через запятую.</string>
+    <string name="wake_word_hint">Латинскими буквами, от 4 до 24. Например: %1$s</string>
+    <string name="wake_word_use_default">Использовать «%1$s»</string>
+    <string name="wake_err_empty">Введите слово.</string>
+    <string name="wake_err_not_latin">Напишите его латинскими буквами, как по-английски.</string>
+    <string name="wake_err_too_short">Слишком коротко. Нужно не меньше 4 букв: длинное слово реже путается с другими.</string>
+    <string name="wake_err_too_long">Слишком длинно. Не больше 24 букв и 3 слов в одном варианте.</string>
+    <string name="wake_err_too_many">Не больше 4 вариантов написания.</string>
+    <string name="wake_sensitivity_title">Насколько легко его услышать</string>
+    <string name="wake_sensitivity_desc">Чем выше, тем чаще слышен тихий голос или акцент и тем чаще за слово принимается другая речь.</string>
+    <string name="wake_status_title">Сейчас</string>
+    <string name="wake_counts">Услышано %1$d раз; из них %2$d раз после этого ничего не сказали.</string>
+    <string name="wake_counts_reset">Начать счёт заново</string>
+    <string name="wake_state_service_off">Не работает. Сначала включите кнопку на руле.</string>
+    <string name="wake_state_listening">Ждёт слово</string>
+    <string name="wake_state_triggered">Услышано. Запускается ассистент</string>
+    <string name="wake_state_cooldown">Снова слушает через мгновение</string>
+    <string name="wake_pause_permission">Пауза: нет разрешения на микрофон</string>
+    <string name="wake_pause_engine">Недоступно: детектор не запустился на этом устройстве</string>
+    <string name="wake_pause_mic">Пауза: не удалось открыть микрофон. Скоро повторит попытку</string>
+    <string name="wake_pause_silenced">Пауза: система отдала микрофон другому приложению</string>
+    <string name="wake_pause_screen">Пауза: экран выключен</string>
+    <string name="wake_pause_call">Пауза на время звонка</string>
+    <string name="wake_pause_assistant">Пауза, пока ассистент активен</string>
+    <string name="wake_pause_other">Пауза: микрофон использует другое приложение</string>
+    <string name="wake_indicator">Скажите «%1$s»</string>
 </resources>

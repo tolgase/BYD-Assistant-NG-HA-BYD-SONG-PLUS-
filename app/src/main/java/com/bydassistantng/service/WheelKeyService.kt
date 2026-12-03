@@ -115,6 +115,9 @@ class WheelKeyService : AccessibilityService(), GreetingHost {
     internal val banner by lazy { StatusBanner(this) }
     private var startJob: Job? = null
 
+    // Song PLUS 1.8.0: the wake word (off until switched on in Settings). It only ever does what a press of the button does.
+    private var wakeWord: com.bydassistantng.wake.WakeWordController? = null
+
     @Volatile private var triggerKeyCode = WheelKeys.MIC_SHORT_PRESS
 
     // The status banner and the messages follow the app language, which can differ from the device's.
@@ -173,6 +176,12 @@ class WheelKeyService : AccessibilityService(), GreetingHost {
                 greet(DriveTipPrompt.build(tip, language, preferencesRepository.driveTipVerbosity.first()), speaker) == GreetResult.STARTED
             },
         )
+        wakeWord = com.bydassistantng.wake.WakeWordController(
+            context = this,
+            preferences = preferencesRepository,
+            assistantBusy = { busy || offlineTurnActive },
+            onWake = { onWakeWord() },
+        ).also { it.start() }
         AppLogger.log(TAG, "Connected, watching key $triggerKeyCode")
     }
 
@@ -236,6 +245,8 @@ class WheelKeyService : AccessibilityService(), GreetingHost {
         if (instance === this) instance = null
         keyCaptureListener = null
         handler.removeCallbacksAndMessages(null)
+        wakeWord?.stop()
+        wakeWord = null
         banner.release()
         audioRecorder.cancel()
         liveConversationController.close()
@@ -255,6 +266,7 @@ class WheelKeyService : AccessibilityService(), GreetingHost {
      */
     override suspend fun greet(opening: String, speaker: VoiceSpeaker): GreetResult = withContext(Dispatchers.Main) {
         if (busy) return@withContext GreetResult.NO
+        wakeWord?.yieldNow()
         if (!hasMicPermission()) {
             AppLogger.log(TAG, "Greeting skipped: the microphone permission is off")
             return@withContext GreetResult.NO
@@ -303,7 +315,22 @@ class WheelKeyService : AccessibilityService(), GreetingHost {
         }
     }
 
+    /**
+     * Song PLUS 1.8.0: the wake word was heard. It starts a turn exactly as a press of the button does when nothing is
+     * running, and does nothing when something is (the word never ends or interrupts a conversation).
+     */
+    private fun onWakeWord() {
+        if (busy || offlineTurnActive) {
+            AppLogger.log(TAG, "Wake word ignored: a turn is already running")
+            return
+        }
+        AppLogger.log(TAG, "Wake word heard: starting a turn")
+        startNewTurn()
+    }
+
     private fun startNewTurn() {
+        // The wake word's own recording is closed before the conversation opens its microphone.
+        wakeWord?.yieldNow()
         // A service can't show a runtime-permission dialog, so if the grant has lapsed (a one-time
         // "Only this time" grant auto-revokes — seen on a head unit) the only thing that can
         // fix it is the app's own screen. Say so and try to open it, rather than failing with a
@@ -424,6 +451,7 @@ class WheelKeyService : AccessibilityService(), GreetingHost {
     private suspend fun runOfflineTurn() {
         if (phoneCalls.inCall()) return
         offlineTurnActive = true
+        wakeWord?.yieldNow()
         phoneCalls.watch(onPhoneCall)
         try {
             runOfflineTurnInner()
@@ -440,6 +468,7 @@ class WheelKeyService : AccessibilityService(), GreetingHost {
         earcons.play(Earcon.LISTENING)
         banner.show(BannerMode.LISTENING, labelOverride = text(R.string.quick_listening))
         val heard = QuickCommands.listenOnce(this, quickRecorder)
+        if (!heard.isNullOrBlank()) wakeWord?.onDriverSpoke()
         if (heard.isNullOrBlank()) {
             earcons.play(Earcon.ERROR)
             banner.show(BannerMode.ERROR, labelOverride = text(R.string.quick_not_heard), shownMs = 4_000)
@@ -503,6 +532,8 @@ class WheelKeyService : AccessibilityService(), GreetingHost {
 
     /** Mirrors what the assistant is doing onto the banner. Called from background threads. */
     private fun handleStatus(status: TurnStatus) {
+        // For the wake word's count of false starts: only once somebody has spoken.
+        if (status is TurnStatus.Thinking || status is TurnStatus.DispatchingCommand || status is TurnStatus.Speaking) wakeWord?.onDriverSpoke()
         when (status) {
             TurnStatus.Listening -> banner.show(BannerMode.LISTENING)
             TurnStatus.Thinking -> banner.show(BannerMode.THINKING)
@@ -538,6 +569,11 @@ class WheelKeyService : AccessibilityService(), GreetingHost {
 
         fun cancelKeyCapture() {
             keyCaptureListener = null
+        }
+
+        /** Settings: start the wake word's counts again. Nothing to do when the service is not running. */
+        fun resetWakeWordCounters() {
+            instance?.wakeWord?.resetCounters()
         }
     }
 }

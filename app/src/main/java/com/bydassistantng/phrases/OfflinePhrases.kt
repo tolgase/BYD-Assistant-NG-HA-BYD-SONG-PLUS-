@@ -271,7 +271,11 @@ class OfflinePhrases @Inject constructor(
     }
 
     /** Plays one ready PCM clip (24 kHz mono 16-bit) on the same speakers as the assistant's voice. A call stops it. */
-    private suspend fun playRaw(pcm: ByteArray, speaker: VoiceSpeaker): Boolean = playLock.withLock {
+    /** Song PLUS 1.7.13: plays one prepared intercom clip (24 kHz mono 16-bit) in the cabin, at [volumePercent] (10..100). */
+    suspend fun playClip(pcm: ByteArray, speaker: VoiceSpeaker = VoiceSpeaker.CAR, volumePercent: Int = 100): Boolean =
+        playRaw(pcm, speaker, volumePercent)
+
+    private suspend fun playRaw(pcm: ByteArray, speaker: VoiceSpeaker, volumePercent: Int = 100): Boolean = playLock.withLock {
         if (pcm.isEmpty() || calls.inCall()) return@withLock false
         val onVoiceChannel = VoiceChannel.isAvailable(context) && preferences.voiceChannelEnabled.first()
         withContext(Dispatchers.IO) {
@@ -285,6 +289,7 @@ class OfflinePhrases @Inject constructor(
                 .setTransferMode(AudioTrack.MODE_STATIC)
                 .build()
             try {
+                runCatching { track.setVolume((volumePercent.coerceIn(0, 100)) / 100f) }
                 track.write(pcm, 0, pcm.size)
                 track.play()
                 val endsAt = SystemClock.elapsedRealtime() + pcm.size * 1000L / (SAMPLE_RATE * 2) + TAIL_MS

@@ -549,4 +549,37 @@
     <string name="voice_cache_clear_desc">Zapisanych odpowiedzi: %1$d, %2$s.</string>
     <string name="voice_cache_clear_button">Wyczyść</string>
     <string name="voice_cache_cleared">Zapisany głos wyczyszczony.</string>
+
+    <!-- Song PLUS 1.8.0: the experimental wake word -->
+    <string name="wake_group">Słowo wybudzające</string>
+    <string name="wake_title">Uruchamianie słowem</string>
+    <string name="wake_desc">Powiedz słowo, a asystent uruchomi się tak, jak po naciśnięciu przycisku. Słowo jest rozpoznawane w samochodzie: dopóki nie zostanie usłyszane, nic nie jest nigdzie wysyłane.</string>
+    <string name="wake_note">Gdy ta opcja jest włączona, mikrofon jest otwarty zawsze, gdy asystent jest bezczynny, a mały znak w rogu ekranu to pokazuje. Zamyka się na czas rozmów telefonicznych, gdy potrzebuje go inna aplikacja i gdy ekran jest wyłączony.</string>
+    <string name="wake_word_title">Słowo</string>
+    <string name="wake_word_desc">Imię albo dwa krótkie słowa. Jeśli wymawia się je na kilka sposobów, podaj każdą pisownię, oddzielając przecinkami.</string>
+    <string name="wake_word_hint">Litery łacińskie, od 4 do 24. Na przykład: %1$s</string>
+    <string name="wake_word_use_default">Użyj „%1$s”</string>
+    <string name="wake_err_empty">Wpisz słowo.</string>
+    <string name="wake_err_not_latin">Zapisz je literami łacińskimi, tak jak po angielsku.</string>
+    <string name="wake_err_too_short">Za krótkie. Użyj co najmniej 4 liter: dłuższe słowo rzadziej jest mylone.</string>
+    <string name="wake_err_too_long">Za długie. Najwyżej 24 litery i 3 słowa w jednej pisowni.</string>
+    <string name="wake_err_too_many">Najwyżej 4 pisownie.</string>
+    <string name="wake_sensitivity_title">Jak łatwo je usłyszeć</string>
+    <string name="wake_sensitivity_desc">Wyższa wartość częściej wychwytuje cichy głos lub akcent i częściej myli inną mowę ze słowem.</string>
+    <string name="wake_status_title">Teraz</string>
+    <string name="wake_counts">Usłyszano %1$d razy; w %2$d z nich potem nic nie powiedziano.</string>
+    <string name="wake_counts_reset">Zacznij liczyć od nowa</string>
+    <string name="wake_state_service_off">Nie działa. Najpierw włącz przycisk na kierownicy.</string>
+    <string name="wake_state_listening">Czeka na słowo</string>
+    <string name="wake_state_triggered">Usłyszano. Uruchamianie asystenta</string>
+    <string name="wake_state_cooldown">Za chwilę znów słucha</string>
+    <string name="wake_pause_permission">Wstrzymane: brak uprawnienia do mikrofonu</string>
+    <string name="wake_pause_engine">Niedostępne: nie udało się uruchomić detektora na tym urządzeniu</string>
+    <string name="wake_pause_mic">Wstrzymane: nie udało się otworzyć mikrofonu. Wkrótce kolejna próba</string>
+    <string name="wake_pause_silenced">Wstrzymane: system oddał mikrofon innej aplikacji</string>
+    <string name="wake_pause_screen">Wstrzymane: ekran jest wyłączony</string>
+    <string name="wake_pause_call">Wstrzymane na czas rozmowy</string>
+    <string name="wake_pause_assistant">Wstrzymane, gdy asystent jest aktywny</string>
+    <string name="wake_pause_other">Wstrzymane: inna aplikacja używa mikrofonu</string>
+    <string name="wake_indicator">Powiedz „%1$s”</string>
 </resources>

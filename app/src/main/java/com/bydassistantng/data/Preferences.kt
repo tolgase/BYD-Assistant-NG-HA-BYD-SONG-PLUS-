@@ -70,6 +70,10 @@ class PreferencesRepository @Inject constructor(@ApplicationContext context: Con
         val ASSISTANT_LANGUAGE = stringPreferencesKey("assistant_language")
         val VEHICLE_CONTROL_ENABLED = booleanPreferencesKey("vehicle_control_enabled")
         val TRIGGER_KEY_CODE = intPreferencesKey("trigger_key_code")
+        // Song PLUS 1.8.0: the experimental wake word (off by default).
+        val WAKE_WORD_ENABLED = booleanPreferencesKey("wake_word_enabled")
+        val WAKE_WORD_TEXT = stringPreferencesKey("wake_word_text")
+        val WAKE_WORD_SENSITIVITY = intPreferencesKey("wake_word_sensitivity")
         // Song PLUS 1.7.8: a new name on purpose. Under the old one ("barge_in_enabled") the setting was on by default and
         // cut replies off on this car; read under a new name it is off after the update whatever was stored before.
         val BARGE_IN_ENABLED = booleanPreferencesKey("talk_over_enabled")
@@ -258,6 +262,21 @@ class PreferencesRepository @Inject constructor(@ApplicationContext context: Con
     suspend fun setDriveTipFrequency(frequency: DriveTipFrequency) { dataStore.edit { it[Keys.DRIVE_TIP_FREQUENCY] = frequency.name } }
     val driveTipVerbosity: Flow<DriveTipVerbosity> = dataStore.data.map { p -> DriveTipVerbosity.entries.find { it.name == p[Keys.DRIVE_TIP_VERBOSITY] } ?: DriveTipVerbosity.NORMAL }
     suspend fun setDriveTipVerbosity(verbosity: DriveTipVerbosity) { dataStore.edit { it[Keys.DRIVE_TIP_VERBOSITY] = verbosity.name } }
+
+    /**
+     * Song PLUS 1.8.0: the experimental wake word. Off until the driver switches it on in Settings; a blank word means the
+     * default one (see [com.bydassistantng.wake.WakePhrases.DEFAULT]).
+     */
+    val wakeWord: Flow<com.bydassistantng.wake.WakeWordSettings> = dataStore.data.map {
+        com.bydassistantng.wake.WakeWordSettings(
+            enabled = it[Keys.WAKE_WORD_ENABLED] ?: false,
+            text = it[Keys.WAKE_WORD_TEXT].orEmpty(),
+            sensitivity = com.bydassistantng.wake.WakeSensitivity.clamp(it[Keys.WAKE_WORD_SENSITIVITY] ?: com.bydassistantng.wake.WakeSensitivity.DEFAULT),
+        )
+    }
+    suspend fun setWakeWordEnabled(enabled: Boolean) { dataStore.edit { it[Keys.WAKE_WORD_ENABLED] = enabled } }
+    suspend fun setWakeWordText(text: String) { dataStore.edit { it[Keys.WAKE_WORD_TEXT] = text.trim().take(120) } }
+    suspend fun setWakeWordSensitivity(step: Int) { dataStore.edit { it[Keys.WAKE_WORD_SENSITIVITY] = com.bydassistantng.wake.WakeSensitivity.clamp(step) } }
 
     /**
      * Which speakers the greeting is heard from. Its own setting, apart from the assistant's usual voice: the driver's

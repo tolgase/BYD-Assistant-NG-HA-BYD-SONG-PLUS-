@@ -24,7 +24,7 @@ val updateToken: String = (findProperty("assistant.updateToken") as String?) ?: 
 
 // The version of the next release: raise it (major.minor.patch, each 0-99) before publishing a new stable build.
 // Betas of that version are numbered automatically (1.1.0-beta.1, 1.1.0-beta.2, ...) and sort below it.
-val appVersionName = "1.7.12"
+val appVersionName = "1.7.13"
 
 // versionCode is computed from the version, so a newer version always has a higher code and Android never
 // refuses an update as a downgrade. AppVersion.code in the app uses the same formula (a unit test guards it).
@@ -156,6 +156,9 @@ dependencies {
     // JNA's Android build (with its native library) instead of the desktop jar.
     implementation("net.java.dev.jna:jna:5.13.0@aar")
     implementation("com.alphacephei:vosk-android:0.3.47@aar")
+    // Song PLUS 1.8.0 (experimental wake word, off by default): the on-device keyword spotter sherpa-onnx (Apache-2.0),
+    // the release AAR cut down to arm64 by tools/fetch_wakeword.py, which also fetched the model in src/main/assets/wakeword.
+    implementation(files("libs/sherpa-onnx-2.0.2-arm64.aar"))
     implementation(libs.dadb)
     implementation(libs.androidx.compose.material.icons.extended)
     implementation(libs.okhttp)

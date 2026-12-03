@@ -551,4 +551,37 @@
     <string name="voice_cache_clear_desc">%1$d answers kept, %2$s.</string>
     <string name="voice_cache_clear_button">Clear</string>
     <string name="voice_cache_cleared">Cached voice cleared.</string>
+
+    <!-- Song PLUS 1.8.0: the experimental wake word -->
+    <string name="wake_group">Wake word</string>
+    <string name="wake_title">Start with a word</string>
+    <string name="wake_desc">Say the word and the assistant starts, as if you had pressed the button. The word is recognised on the car: nothing is sent anywhere until it has been heard.</string>
+    <string name="wake_note">While this is on, the microphone is open whenever the assistant is idle, and a small sign in the corner of the screen says so. It closes for phone calls, for other apps and when the screen is off.</string>
+    <string name="wake_word_title">The word</string>
+    <string name="wake_word_desc">A name, or two short words. If it is said in more than one way, give each spelling, separated by commas.</string>
+    <string name="wake_word_hint">Latin letters, 4 to 24 of them. For example: %1$s</string>
+    <string name="wake_word_use_default">Use “%1$s”</string>
+    <string name="wake_err_empty">Type a word.</string>
+    <string name="wake_err_not_latin">Write it in Latin letters, as it would be spelled in English.</string>
+    <string name="wake_err_too_short">Too short. Use at least 4 letters: a longer word is mistaken less often.</string>
+    <string name="wake_err_too_long">Too long. At most 24 letters and 3 words for each spelling.</string>
+    <string name="wake_err_too_many">At most 4 spellings.</string>
+    <string name="wake_sensitivity_title">How easily it is heard</string>
+    <string name="wake_sensitivity_desc">Higher hears a quiet or accented voice more often, and mistakes other speech for the word more often.</string>
+    <string name="wake_status_title">Right now</string>
+    <string name="wake_counts">Heard %1$d times; %2$d of those with nothing said afterwards.</string>
+    <string name="wake_counts_reset">Start the count again</string>
+    <string name="wake_state_service_off">Not running. Switch on the steering-wheel button first.</string>
+    <string name="wake_state_listening">Listening for the word</string>
+    <string name="wake_state_triggered">Heard. Starting the assistant</string>
+    <string name="wake_state_cooldown">Listening again in a moment</string>
+    <string name="wake_pause_permission">Paused: the microphone permission is off</string>
+    <string name="wake_pause_engine">Not available: the detector could not be started on this unit</string>
+    <string name="wake_pause_mic">Paused: the microphone could not be opened. Trying again shortly</string>
+    <string name="wake_pause_silenced">Paused: the system gave the microphone to another app</string>
+    <string name="wake_pause_screen">Paused: the screen is off</string>
+    <string name="wake_pause_call">Paused during the phone call</string>
+    <string name="wake_pause_assistant">Paused while the assistant is active</string>
+    <string name="wake_pause_other">Paused: another app is using the microphone</string>
+    <string name="wake_indicator">Say “%1$s”</string>
 </resources>

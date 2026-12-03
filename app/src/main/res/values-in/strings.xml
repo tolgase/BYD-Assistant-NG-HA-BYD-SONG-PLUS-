@@ -553,4 +553,37 @@
     <string name="voice_cache_clear_desc">%1$d jawaban tersimpan, %2$s.</string>
     <string name="voice_cache_clear_button">Hapus</string>
     <string name="voice_cache_cleared">Suara tersimpan dihapus.</string>
+
+    <!-- Song PLUS 1.8.0: the experimental wake word -->
+    <string name="wake_group">Kata pemicu</string>
+    <string name="wake_title">Mulai dengan kata</string>
+    <string name="wake_desc">Ucapkan katanya dan asisten mulai, seperti saat Anda menekan tombol. Kata dikenali di dalam mobil: tidak ada yang dikirim ke mana pun sebelum kata itu terdengar.</string>
+    <string name="wake_note">Selama ini aktif, mikrofon terbuka setiap kali asisten menganggur, dan tanda kecil di sudut layar menunjukkannya. Mikrofon ditutup saat ada panggilan telepon, saat aplikasi lain memerlukannya, dan saat layar mati.</string>
+    <string name="wake_word_title">Katanya</string>
+    <string name="wake_word_desc">Sebuah nama, atau dua kata pendek. Jika diucapkan dengan lebih dari satu cara, tulis setiap ejaan, dipisahkan koma.</string>
+    <string name="wake_word_hint">Huruf Latin, 4 sampai 24 huruf. Contoh: %1$s</string>
+    <string name="wake_word_use_default">Gunakan “%1$s”</string>
+    <string name="wake_err_empty">Ketik sebuah kata.</string>
+    <string name="wake_err_not_latin">Tulis dengan huruf Latin, seperti ejaan bahasa Inggris.</string>
+    <string name="wake_err_too_short">Terlalu pendek. Gunakan minimal 4 huruf: kata yang lebih panjang lebih jarang keliru.</string>
+    <string name="wake_err_too_long">Terlalu panjang. Paling banyak 24 huruf dan 3 kata untuk tiap ejaan.</string>
+    <string name="wake_err_too_many">Paling banyak 4 ejaan.</string>
+    <string name="wake_sensitivity_title">Seberapa mudah terdengar</string>
+    <string name="wake_sensitivity_desc">Nilai lebih tinggi lebih sering menangkap suara pelan atau beraksen, dan lebih sering keliru menganggap ucapan lain sebagai katanya.</string>
+    <string name="wake_status_title">Saat ini</string>
+    <string name="wake_counts">Terdengar %1$d kali; %2$d di antaranya tanpa ucapan sesudahnya.</string>
+    <string name="wake_counts_reset">Mulai hitung dari awal</string>
+    <string name="wake_state_service_off">Tidak berjalan. Aktifkan dulu tombol setir.</string>
+    <string name="wake_state_listening">Menunggu katanya</string>
+    <string name="wake_state_triggered">Terdengar. Memulai asisten</string>
+    <string name="wake_state_cooldown">Mendengarkan lagi sebentar lagi</string>
+    <string name="wake_pause_permission">Dijeda: izin mikrofon mati</string>
+    <string name="wake_pause_engine">Tidak tersedia: detektor tidak dapat dijalankan di unit ini</string>
+    <string name="wake_pause_mic">Dijeda: mikrofon tidak dapat dibuka. Segera dicoba lagi</string>
+    <string name="wake_pause_silenced">Dijeda: sistem memberikan mikrofon ke aplikasi lain</string>
+    <string name="wake_pause_screen">Dijeda: layar mati</string>
+    <string name="wake_pause_call">Dijeda selama panggilan telepon</string>
+    <string name="wake_pause_assistant">Dijeda selama asisten aktif</string>
+    <string name="wake_pause_other">Dijeda: aplikasi lain sedang memakai mikrofon</string>
+    <string name="wake_indicator">Ucapkan “%1$s”</string>
 </resources>

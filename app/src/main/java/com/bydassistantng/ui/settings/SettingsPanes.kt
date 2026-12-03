@@ -485,6 +485,7 @@ internal fun ConversationPane(viewModel: SettingsViewModel) {
                 )
             }
         }
+        WakeWordSection(viewModel)
         SettingsSection(stringResource(R.string.group_music_in_background)) {
             row {
                 SwitchSetting(

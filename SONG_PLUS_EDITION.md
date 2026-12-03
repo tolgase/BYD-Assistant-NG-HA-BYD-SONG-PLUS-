@@ -207,3 +207,29 @@ Built on 1.7.11 on the branch `voice-fix-cutoff-greeting`. Compiled and unit-tes
   once when the driver turns animations off (Settings -> App -> Appearance), so a "repeat" tap is never slowed. The four
   assistant languages and the wheel-button flow are unchanged.
 - Version 1.7.12 (10712999).
+
+## 1.7.13 (not released): speak outside the car, a driving suggestion, and an experimental wake word
+- **Speak outside on command.** A new `IntercomReceiver` plays a prepared clip when the server/agent side asks. The
+  broadcast is `am broadcast -n com.bydassistantng.songplus/.IntercomReceiver --es id <clipId> --ei vol <10-100>
+  --ez drv <bool> [--ez outside <bool>]`. By default the clip is heard in the cabin, exactly as before. With
+  `--ez outside true` it is played on the car exterior (AVAS) speaker instead, reusing the existing exterior-speaker
+  helper (`OutsideSpeakerHelper` / `ExteriorSpeakerSwitch` / `OutsideSpeakerSession`) rather than a new audio path.
+  Guarded three ways: parked only (never over the pedestrian warning while moving, nor when the car speed cannot be
+  read); time-capped (the clip plus a small margin, never past the helper 60 s hard limit); and always restored (the
+  exterior speaker and the cabin mute state it changed are put back on a normal finish, on error and on timeout
+  alike). On a car that does not name the exterior-speaker feature the way it was verified, outside playback is
+  refused with a clear reason rather than falling back to indoor audio. The `outside` extra is fully
+  backward-compatible: absent or false behaves exactly as today. New unit tests cover the routing, the parked-only
+  refusal, the auto-restore on finish and on error/timeout, and the not-available path (`IntercomCommandTest`,
+  `OutsideClipGuardTest`, `OutsideClipPlaybackTest`).
+- **A short driving suggestion in the greeting.** The drive coach (`DriveAnalysis` / `DriveMonitor` / `RideStyle` /
+  `DriveTips`) adds at most one short, gentle eco or comfort note from recent drive samples, in all four assistant
+  languages, never a safety lecture while driving. It follows the existing Drive coach switches in Settings.
+- **An experimental wake word (off by default).** Say the car name to start a turn hands-free instead of pressing the
+  steering-wheel button (`WakeWordController` / `WakeWordMachine`, on-device keyword spotting with sherpa-onnx; nothing
+  is sent anywhere). Off until switched on in Settings -> Conversation, and clearly marked experimental: always-on
+  listening needs a microphone permission that is not confirmed on this head unit. It keeps its own small recording
+  that yields to the assistant the moment a turn starts, so the stabilised conversation audio of 1.7.8-1.7.12 is left
+  untouched while the word is off, and the detector simply reports no wake word on a unit whose processor the engine
+  was not built for.
+- Version 1.7.13 (10713999).

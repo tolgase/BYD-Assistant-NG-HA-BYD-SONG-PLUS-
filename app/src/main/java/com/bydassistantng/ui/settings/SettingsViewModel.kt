@@ -96,6 +96,15 @@ class SettingsViewModel @Inject constructor(
         viewModelScope.launch { preferencesRepository.setVoiceSensitivity(step) }
     }
 
+    // Song PLUS 1.8.0: the experimental wake word, and what it is doing right now (published by the service).
+    val wakeWord: StateFlow<com.bydassistantng.wake.WakeWordSettings> = preferencesRepository.wakeWord
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), com.bydassistantng.wake.WakeWordSettings())
+    val wakeStatus: StateFlow<com.bydassistantng.wake.WakeStatus> = com.bydassistantng.wake.WakeStatusBus.status
+    fun setWakeWordEnabled(enabled: Boolean) { viewModelScope.launch { preferencesRepository.setWakeWordEnabled(enabled) } }
+    fun setWakeWordText(text: String) { viewModelScope.launch { preferencesRepository.setWakeWordText(text) } }
+    fun setWakeWordSensitivity(step: Int) { viewModelScope.launch { preferencesRepository.setWakeWordSensitivity(step) } }
+    fun resetWakeWordCounters() = com.bydassistantng.service.WheelKeyService.resetWakeWordCounters()
+
     val levelGateEnabled: StateFlow<Boolean> = preferencesRepository.levelGateEnabled
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
 
