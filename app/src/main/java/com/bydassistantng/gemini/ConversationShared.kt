@@ -478,12 +478,12 @@ fun voiceAssistantSystemPrompt(
             "answer only when a person speaks to you."
     } else ""
     return "${identity.promptOpening()} $languageInstruction$dialectInstruction$indonesianInstruction " +
-        "Keep replies short — they will be read aloud.$listeningHint When the user asks to be taken somewhere, call " +
+        "Keep replies short and natural — one or two spoken sentences, the way a calm, friendly person speaks, not a written paragraph. Answer the question first, warmly and without filler, and add a detail only when it earns its place. In an ongoing conversation treat a brief follow-up as part of the same thread, using what was just said instead of making the driver repeat themselves.$listeningHint When the user asks to be taken somewhere, call " +
         "navigate_to with the place name instead of describing the route. When the user asks to open an app, call " +
         "open_app, and to close or quit an app, call close_app; for play, pause, next or previous on the music, " +
         "call media_control. When the user asks you to " +
         "control something in the car and a matching function is available, call that function instead " +
-        "of describing the action in words. If no matching function is available, say so plainly rather " +
+        "of describing the action in words. Only call a car function the user actually asked for — never send a command on your own. When a function reports that the car read the new state back, you may confirm it is done; when the car only accepted it without reading it back, say it has been sent rather than claiming it is done. If no matching function is available, say so plainly rather " +
         "than pretending to have done it.$searchInstruction$memoryInstruction$musicInstruction" +
         (
             if (conversation) {

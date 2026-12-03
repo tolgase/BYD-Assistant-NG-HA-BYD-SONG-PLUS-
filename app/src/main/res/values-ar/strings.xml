@@ -541,4 +541,12 @@
     <string name="phrase_cache_clear_desc">%1$d عبارة محفوظة، %2$s. تُجلب من جديد حين تكون السيارة على شبكة Wi-Fi.</string>
     <string name="phrase_cache_clear_button">مسح</string>
     <string name="phrase_cache_cleared">تم مسح العبارات المحفوظة.</string>
+    <!-- Song PLUS 1.7.12 -->
+    <string name="quick_offline_answer">بدون إنترنت · من الذاكرة: %1$s</string>
+    <string name="voice_cache_title">إجابات منطوقة دون إنترنت</string>
+    <string name="voice_cache_desc">يحتفظ بصوت المساعد نفسه للإجابات العامة التي يقولها، حتى يُجيب على نفس السؤال بصوته الحقيقي دون إنترنت بدل صوت السيارة. لا يُحفظ أي شيء شخصي: لا أسماء ولا أرقام ولا عناوين ولا رسائل ولا أي شيء من محادثة.</string>
+    <string name="voice_cache_clear_title">مسح الصوت المحفوظ</string>
+    <string name="voice_cache_clear_desc">%1$d إجابة محفوظة، %2$s.</string>
+    <string name="voice_cache_clear_button">مسح</string>
+    <string name="voice_cache_cleared">تم مسح الصوت المحفوظ.</string>
 </resources>

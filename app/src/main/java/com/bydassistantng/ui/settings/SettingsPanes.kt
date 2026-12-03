@@ -65,6 +65,8 @@ internal fun AssistantPane(viewModel: SettingsViewModel) {
     val welcomeSummary by viewModel.welcomeSummary.collectAsState()
     val phraseCacheEnabled by viewModel.phraseCacheEnabled.collectAsState()
     val phraseCacheStats by viewModel.phraseCacheStats.collectAsState()
+    val voiceCacheEnabled by viewModel.voiceCacheEnabled.collectAsState()
+    val voiceCacheStats by viewModel.voiceCacheStats.collectAsState()
     val driveCoach by viewModel.driveCoach.collectAsState()
     val driveTips by viewModel.driveTips.collectAsState()
     val calmCoach by viewModel.calmCoach.collectAsState()
@@ -339,6 +341,31 @@ internal fun AssistantPane(viewModel: SettingsViewModel) {
                     ),
                     onClick = clear,
                     trailing = { SettingButton(label = stringResource(R.string.phrase_cache_clear_button), onClick = clear) },
+                )
+            }
+            // Song PLUS 1.7.12: the dynamic voice cache — the assistant's own voice for general answers, kept for offline.
+            row {
+                SwitchSetting(
+                    title = stringResource(R.string.voice_cache_title),
+                    subtitle = stringResource(R.string.voice_cache_desc),
+                    checked = voiceCacheEnabled,
+                    onCheckedChange = { viewModel.setVoiceCacheEnabled(it) },
+                )
+            }
+            row {
+                androidx.compose.runtime.LaunchedEffect(Unit) { viewModel.refreshVoiceCacheStats() }
+                val clearVoice = {
+                    viewModel.clearVoiceCache { Toast.makeText(context, R.string.voice_cache_cleared, Toast.LENGTH_SHORT).show() }
+                }
+                SettingRow(
+                    title = stringResource(R.string.voice_cache_clear_title),
+                    subtitle = stringResource(
+                        R.string.voice_cache_clear_desc,
+                        voiceCacheStats.clips,
+                        android.text.format.Formatter.formatShortFileSize(context, voiceCacheStats.bytes),
+                    ),
+                    onClick = clearVoice,
+                    trailing = { SettingButton(label = stringResource(R.string.voice_cache_clear_button), onClick = clearVoice) },
                 )
             }
         }

@@ -65,6 +65,7 @@ class OfflinePhrases @Inject constructor(
     private val calls: PhoneCallMonitor,
 ) {
     private val store = PhraseCacheStore(File(context.filesDir, "phrase-cache"))
+    private val voiceStore = VoiceCacheStore(File(context.filesDir, "voice-cache"))
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val playLock = Mutex()
     private var prewarmJob: Job? = null
@@ -80,6 +81,52 @@ class OfflinePhrases @Inject constructor(
     fun clear() {
         store.clear()
         AppLogger.log(TAG, "Cached phrases cleared")
+    }
+
+    suspend fun voiceCacheEnabled(): Boolean = preferences.voiceCacheEnabled.first()
+
+    fun voiceStats(): VoiceCacheStore.Stats = voiceStore.stats()
+
+    fun clearVoiceCache() {
+        voiceStore.clear()
+        AppLogger.log(TAG, "Cached voice answers cleared")
+    }
+
+    /**
+     * Song PLUS 1.7.12: a general answer has been heard in full online. If the question and the answer are both safe to
+     * keep (VoicePrivacy), its audio is kept so the same question is answered in the assistant's own voice offline.
+     * [personal] are the driver's own terms (names, remembered facts) that must never end up in a kept clip. Never throws.
+     */
+    fun captureAnswerFromLive(question: String, answer: String, pcm: ByteArray, personal: Collection<String>) {
+        if (pcm.isEmpty() || question.isBlank() || answer.isBlank()) return
+        scope.launch {
+            try {
+                if (!voiceCacheEnabled()) return@launch
+                val language = language()
+                val voice = voice()
+                if (voiceStore.put(question, answer, language, voice, PcmTrim.trimSilence(pcm), System.currentTimeMillis(), personal)) {
+                    AppLogger.log(TAG, "Kept a general answer for offline use (${language.name}, $voice)")
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                AppLogger.log(TAG, "Could not keep an answer: $e")
+            }
+        }
+    }
+
+    /**
+     * Offline: if a general question close to [question] was answered before and is still cached, replay Gemini's own
+     * voice for it. Returns the answer text when something was played, or null when nothing matched. Never sends anything
+     * to the car.
+     */
+    suspend fun answerFromCache(question: String, speaker: VoiceSpeaker = VoiceSpeaker.CAR): String? = withContext(Dispatchers.IO) {
+        if (!voiceCacheEnabled() || question.isBlank() || calls.inCall()) return@withContext null
+        val language = language()
+        val voice = voice()
+        val hit = voiceStore.findByQuestion(question, language, voice, System.currentTimeMillis()) ?: return@withContext null
+        AppLogger.log(TAG, "Offline answer from the voice cache: \"${hit.first.answer}\"")
+        if (playRaw(hit.second, speaker)) hit.first.answer else null
     }
 
     private suspend fun language(): LineLanguage = LineLanguages.resolve(
@@ -211,6 +258,39 @@ class OfflinePhrases @Inject constructor(
                 while (SystemClock.elapsedRealtime() < endsAt) {
                     if (calls.inCall()) {
                         AppLogger.log(TAG, "A phone call started — the phrase is stopped")
+                        break
+                    }
+                    delay(100)
+                }
+            } finally {
+                runCatching { track.stop() }
+                track.release()
+            }
+        }
+        true
+    }
+
+    /** Plays one ready PCM clip (24 kHz mono 16-bit) on the same speakers as the assistant's voice. A call stops it. */
+    private suspend fun playRaw(pcm: ByteArray, speaker: VoiceSpeaker): Boolean = playLock.withLock {
+        if (pcm.isEmpty() || calls.inCall()) return@withLock false
+        val onVoiceChannel = VoiceChannel.isAvailable(context) && preferences.voiceChannelEnabled.first()
+        withContext(Dispatchers.IO) {
+            val track = AudioTrack.Builder()
+                .setAudioAttributes(
+                    if (onVoiceChannel) VoiceChannel.attributes(speaker)
+                    else AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ASSISTANT).setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).build(),
+                )
+                .setAudioFormat(AudioFormat.Builder().setSampleRate(SAMPLE_RATE).setChannelMask(AudioFormat.CHANNEL_OUT_MONO).setEncoding(AudioFormat.ENCODING_PCM_16BIT).build())
+                .setBufferSizeInBytes(pcm.size)
+                .setTransferMode(AudioTrack.MODE_STATIC)
+                .build()
+            try {
+                track.write(pcm, 0, pcm.size)
+                track.play()
+                val endsAt = SystemClock.elapsedRealtime() + pcm.size * 1000L / (SAMPLE_RATE * 2) + TAIL_MS
+                while (SystemClock.elapsedRealtime() < endsAt) {
+                    if (calls.inCall()) {
+                        AppLogger.log(TAG, "A phone call started — the answer is stopped")
                         break
                     }
                     delay(100)

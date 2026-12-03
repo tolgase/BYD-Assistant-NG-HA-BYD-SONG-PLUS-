@@ -543,4 +543,12 @@
     <string name="phrase_cache_clear_desc">%1$d phrases kept, %2$s. They are fetched again when the car is on Wi-Fi.</string>
     <string name="phrase_cache_clear_button">Clear</string>
     <string name="phrase_cache_cleared">Cached phrases cleared.</string>
+    <!-- Song PLUS 1.7.12 -->
+    <string name="quick_offline_answer">Offline · from memory: %1$s</string>
+    <string name="voice_cache_title">Offline spoken answers</string>
+    <string name="voice_cache_desc">Keeps the assistant\'s own voice for the general answers it gives (facts, small talk, \"you\'re welcome\"), so the same question can be answered in its real voice without internet instead of the flat car voice. Nothing personal is ever kept: no names, numbers, addresses, messages, or anything from a conversation.</string>
+    <string name="voice_cache_clear_title">Clear cached voice</string>
+    <string name="voice_cache_clear_desc">%1$d answers kept, %2$s.</string>
+    <string name="voice_cache_clear_button">Clear</string>
+    <string name="voice_cache_cleared">Cached voice cleared.</string>
 </resources>

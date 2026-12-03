@@ -1364,6 +1364,13 @@ class LiveConversationController @Inject constructor(
         pendingUser.append(text)
     }
 
+    /** The driver's own terms that must never reach the offline voice cache (their names, and what was remembered). */
+    private fun personalTerms(): List<String> {
+        val id = identityForSession.cleaned()
+        return (listOf(id.driver, id.car, id.assistant) + factsForSession.map { it.text })
+            .map { it.trim() }.filter { it.length >= 2 }
+    }
+
     /** The exchange in progress is complete: it is kept, briefly, so that a follow-up in the next conversation works. */
     private suspend fun recordExchange() {
         val user = pendingUser.toString()
@@ -1768,7 +1775,19 @@ class LiveConversationController @Inject constructor(
                     if (!asks) endAfterReply = true
                 }
                 // Song PLUS 1.7.11: a reply that is, as a whole, one of the offline cache's phrases is kept for offline use.
-                replyAudio?.takeIf { it.size() > 0 && !discardReply }?.let { offlinePhrases.captureFromLive(transcript.toString().trim(), it.toByteArray()) }
+                replyAudio?.takeIf { it.size() > 0 && !discardReply }?.let { buffer ->
+                    val answerText = transcript.toString().trim()
+                    val replyBytes = buffer.toByteArray()
+                    // The fixed-phrase cache: a reply that is, as a whole, one of the catalog's phrases.
+                    offlinePhrases.captureFromLive(answerText, replyBytes)
+                    // Song PLUS 1.7.12: the dynamic voice cache — a general question with a general answer, kept so the
+                    // same question is answered in the assistant's own voice offline. Only when the driver actually asked
+                    // something (never the greeting) and nothing personal is in the words (see VoicePrivacy).
+                    val question = pendingUser.toString().trim()
+                    if (driverSpoke && question.isNotEmpty()) {
+                        offlinePhrases.captureAnswerFromLive(question, answerText, replyBytes, personalTerms())
+                    }
+                }
                 replyAudio = java.io.ByteArrayOutputStream()
                 player.replyTurnOpen = false
                 recordExchange()

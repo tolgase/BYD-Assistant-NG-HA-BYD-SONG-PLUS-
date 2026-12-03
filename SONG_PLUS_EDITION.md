@@ -176,3 +176,34 @@ Built on 1.7.10 on the branch `voice-fix-cutoff-greeting`. Compiled and unit-tes
   ending the conversation) are carried out. Ten more opening lines (62 in all) in the four languages, and the delivery asks
   for a person who is glad to see the driver, in their own words each day, under thirty words.
 - Version 1.7.11 (10711999).
+
+## 1.7.12 (not released): speaks offline in its own voice, a warmer tone, a tactile UI
+Built on 1.7.11 on the branch `voice-fix-cutoff-greeting`. Compiled and unit-tested on the build server; not yet heard on the car.
+- **Offline spoken answers (the dynamic voice cache).** Beyond the 27 fixed phrases, the assistant now keeps the real
+  audio of the *general* answers it actually speaks — a fact, a bit of small talk, "you're welcome" — keyed by the
+  answer's own words, its language and its voice, and found again by the question that was asked. Without internet, if
+  the driver asks something that was answered before (or asks it a slightly different way), the assistant replays its own
+  voice for it instead of the car's flat speech engine; the banner shows it is offline and from memory. The store is
+  bounded three ways (24 MB, least-recently-used first; 30 days; one clip at most twenty seconds) and several phrasings of
+  the same question share one clip. **Never kept:** anything with a digit (a reading, a time, a price), an e-mail, a web
+  address or a street; anything with a personal word (a name, a contact, a message, an appointment, a password) in
+  English, French or Arabic; the driver's own names (theirs, the car's, the assistant's) and anything the assistant was
+  asked to remember; and anything from a real conversation that is not a self-contained general question. Matching is
+  precise on purpose — all the content words of the shorter question must appear in the other, so "the capital of France"
+  and "France" differ from "the capital of Spain" and no wrong answer is replayed. **Offline fallback order:** cached
+  Gemini audio first, then the fixed-phrase cache, then a short line from the car's own speech engine, then a cached
+  "I can't reach the internet right now". **New in Settings -> Assistant:** "Offline spoken answers" (on by default) and
+  "Clear cached voice", which shows how many answers are kept and how much room they take. Covered by new unit tests for
+  the matching, the eviction and the privacy filter (`VoicePrivacyTest`, `VoiceCacheStoreTest`).
+- **Warmer, more natural answers.** The model is now asked to answer in one or two spoken sentences the way a calm,
+  friendly person speaks — the question first, warmly and without filler — and to treat a brief follow-up as part of the
+  same thread, using what was just said instead of making the driver repeat themselves.
+- **Honest car-action confirmations.** It confirms an action is *done* only when the car read the new state back; when
+  the car only accepted the command without a read-back it says it has been *sent*. It calls a car function only for what
+  the driver actually asked, and never sends a command on its own.
+- **A tactile, consistent UI.** The app's own screens share one small motion vocabulary (`ui/theme/Motion.kt`): a quick,
+  subtle scale-down under the finger on every button and tappable row — the only sign a tap landed on a screen with no
+  physical click — and a strong ease-out for enters and exits, nothing growing from nothing. All of it switches off at
+  once when the driver turns animations off (Settings -> App -> Appearance), so a "repeat" tap is never slowed. The four
+  assistant languages and the wheel-button flow are unchanged.
+- Version 1.7.12 (10712999).

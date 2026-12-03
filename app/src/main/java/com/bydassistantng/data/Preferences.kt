@@ -108,6 +108,7 @@ class PreferencesRepository @Inject constructor(@ApplicationContext context: Con
         val GREETING_SPEAKER = stringPreferencesKey("greeting_speaker")
         val WELCOME_SUMMARY = booleanPreferencesKey("welcome_summary")
         val PHRASE_CACHE = booleanPreferencesKey("phrase_cache")
+        val VOICE_CACHE = booleanPreferencesKey("voice_cache")
         val DRIVE_COACH = booleanPreferencesKey("drive_coach")
         val DRIVE_TIPS = booleanPreferencesKey("drive_tips")
         val CALM_COACH = booleanPreferencesKey("calm_coach")
@@ -223,6 +224,15 @@ class PreferencesRepository @Inject constructor(@ApplicationContext context: Con
     val phraseCacheEnabled: Flow<Boolean> = dataStore.data.map { it[Keys.PHRASE_CACHE] ?: true }
     suspend fun setPhraseCacheEnabled(enabled: Boolean) {
         dataStore.edit { it[Keys.PHRASE_CACHE] = enabled }
+    }
+
+    /**
+     * Song PLUS 1.7.12: the dynamic voice cache — the real audio of the general answers the assistant speaks, kept so the
+     * same question is answered in its own voice offline. On by default; nothing personal is ever kept (see VoicePrivacy).
+     */
+    val voiceCacheEnabled: Flow<Boolean> = dataStore.data.map { it[Keys.VOICE_CACHE] ?: true }
+    suspend fun setVoiceCacheEnabled(enabled: Boolean) {
+        dataStore.edit { it[Keys.VOICE_CACHE] = enabled }
     }
 
     /** Song PLUS edition: watch the drive (in memory only) so the assistant can coach on the last 15 or 30 minutes. */

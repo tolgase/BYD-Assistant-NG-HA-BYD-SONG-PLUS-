@@ -545,4 +545,12 @@
     <string name="phrase_cache_clear_desc">%1$d frasa tersimpan, %2$s. Diunduh lagi saat mobil terhubung ke Wi-Fi.</string>
     <string name="phrase_cache_clear_button">Hapus</string>
     <string name="phrase_cache_cleared">Frasa tersimpan dihapus.</string>
+    <!-- Song PLUS 1.7.12 -->
+    <string name="quick_offline_answer">Luring · dari ingatan: %1$s</string>
+    <string name="voice_cache_title">Jawaban suara luring</string>
+    <string name="voice_cache_desc">Menyimpan suara asisten sendiri untuk jawaban umum, agar pertanyaan yang sama tanpa internet dijawab dengan suara aslinya, bukan suara datar mobil. Tidak ada yang pribadi yang disimpan: tidak ada nama, nomor, alamat, pesan, atau apa pun dari percakapan.</string>
+    <string name="voice_cache_clear_title">Hapus suara tersimpan</string>
+    <string name="voice_cache_clear_desc">%1$d jawaban tersimpan, %2$s.</string>
+    <string name="voice_cache_clear_button">Hapus</string>
+    <string name="voice_cache_cleared">Suara tersimpan dihapus.</string>
 </resources>

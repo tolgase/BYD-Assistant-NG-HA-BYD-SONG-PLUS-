@@ -452,6 +452,16 @@ class WheelKeyService : AccessibilityService(), GreetingHost {
             ?: (if (repeat) QuickCommands.lastPlan() else null)
             ?: (if (repeat) null else QuickCommands.learnedPlan(this, heard))
         if (plan == null) {
+            // Song PLUS 1.7.12: not a car command. If this general question was answered before and is still cached,
+            // replay the assistant's own voice for it (the dynamic offline voice cache), with a clear "offline" sign on
+            // the banner. Otherwise, say it was not understood as a command.
+            if (!repeat && !phoneCalls.inCall()) {
+                val cached = offlinePhrases.answerFromCache(heard)
+                if (cached != null) {
+                    banner.show(BannerMode.SPEAKING, labelOverride = text(R.string.quick_offline_answer, cached), shownMs = 6_000)
+                    return
+                }
+            }
             earcons.play(Earcon.OFFLINE)
             val label = if (repeat) text(R.string.quick_nothing_to_repeat) else text(R.string.quick_not_command, heard)
             banner.show(BannerMode.ERROR, labelOverride = label, shownMs = 5_000)

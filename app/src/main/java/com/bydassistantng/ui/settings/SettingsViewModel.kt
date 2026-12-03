@@ -158,6 +158,30 @@ class SettingsViewModel @Inject constructor(
         }
     }
 
+    /** Song PLUS 1.7.12: the dynamic offline voice cache (see [com.bydassistantng.phrases.OfflinePhrases]). */
+    val voiceCacheEnabled: StateFlow<Boolean> = preferencesRepository.voiceCacheEnabled
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), true)
+
+    fun setVoiceCacheEnabled(enabled: Boolean) {
+        viewModelScope.launch { preferencesRepository.setVoiceCacheEnabled(enabled) }
+    }
+
+    private val _voiceCacheStats = MutableStateFlow(com.bydassistantng.phrases.VoiceCacheStore.Stats(0, 0))
+    /** How many spoken answers are kept and how much room they take, as last looked at. */
+    val voiceCacheStats: StateFlow<com.bydassistantng.phrases.VoiceCacheStore.Stats> = _voiceCacheStats.asStateFlow()
+
+    fun refreshVoiceCacheStats() {
+        viewModelScope.launch(kotlinx.coroutines.Dispatchers.IO) { _voiceCacheStats.value = offlinePhrases.voiceStats() }
+    }
+
+    fun clearVoiceCache(onDone: () -> Unit) {
+        viewModelScope.launch(kotlinx.coroutines.Dispatchers.IO) {
+            offlinePhrases.clearVoiceCache()
+            _voiceCacheStats.value = offlinePhrases.voiceStats()
+            kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Main) { onDone() }
+        }
+    }
+
     val driveCoach: StateFlow<Boolean> = preferencesRepository.driveCoach
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), true)
 

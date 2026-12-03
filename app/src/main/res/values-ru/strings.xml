@@ -541,4 +541,12 @@
     <string name="phrase_cache_clear_desc">Сохранено фраз: %1$d, %2$s. Они загружаются снова, когда машина подключена к Wi-Fi.</string>
     <string name="phrase_cache_clear_button">Удалить</string>
     <string name="phrase_cache_cleared">Сохранённые фразы удалены.</string>
+    <!-- Song PLUS 1.7.12 -->
+    <string name="quick_offline_answer">Офлайн · из памяти: %1$s</string>
+    <string name="voice_cache_title">Голосовые ответы офлайн</string>
+    <string name="voice_cache_desc">Сохраняет собственный голос ассистента для общих ответов, чтобы тот же вопрос без интернета звучал его настоящим голосом, а не плоским голосом машины. Личное никогда не сохраняется: ни имена, ни номера, ни адреса, ни сообщения, ни что-либо из разговора.</string>
+    <string name="voice_cache_clear_title">Очистить сохранённый голос</string>
+    <string name="voice_cache_clear_desc">Сохранено ответов: %1$d, %2$s.</string>
+    <string name="voice_cache_clear_button">Очистить</string>
+    <string name="voice_cache_cleared">Сохранённый голос очищен.</string>
 </resources>

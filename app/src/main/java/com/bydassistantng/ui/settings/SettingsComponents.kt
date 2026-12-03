@@ -2,6 +2,9 @@ package com.bydassistantng.ui.settings
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.LocalIndication
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import com.bydassistantng.ui.theme.pressScale
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -150,10 +153,19 @@ fun SettingRow(
     // Something here needs the user to do something: the title and the text under it are in the amber of the banners.
     attention: Boolean = false,
 ) {
+    val interaction = remember { MutableInteractionSource() }
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
+            .then(
+                if (onClick != null) {
+                    Modifier
+                        .pressScale(interaction)
+                        .clickable(interactionSource = interaction, indication = LocalIndication.current, onClick = onClick)
+                } else {
+                    Modifier
+                }
+            )
             .padding(horizontal = 20.dp, vertical = 14.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -216,9 +228,11 @@ fun SettingButton(
     dropdown: Boolean = false,
 ) {
     val colors = MaterialTheme.colorScheme
+    val interaction = remember { MutableInteractionSource() }
     Button(
         onClick = onClick,
         enabled = enabled,
+        interactionSource = interaction,
         shape = RoundedCornerShape(50),
         colors = if (primary) {
             ButtonDefaults.buttonColors()
@@ -226,7 +240,7 @@ fun SettingButton(
             ButtonDefaults.buttonColors(containerColor = colors.secondaryContainer, contentColor = colors.onSecondaryContainer)
         },
         contentPadding = PaddingValues(start = 22.dp, end = if (dropdown) 12.dp else 22.dp, top = 10.dp, bottom = 10.dp),
-        modifier = Modifier.heightIn(min = 44.dp),
+        modifier = Modifier.heightIn(min = 44.dp).pressScale(interaction),
     ) {
         Text(label, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
         if (dropdown) Icon(Icons.Filled.ArrowDropDown, contentDescription = null)
